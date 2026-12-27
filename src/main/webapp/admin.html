@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharePlate - Administration</title>
+    <!-- FontAwesome for icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4ade80;
+            --primary-dark: #16a34a;
+            --bg-light: #f3f4f6;
+            --text-dark: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --white: #ffffff;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; display: flex; background: var(--bg-light); color: var(--text-dark); }
+        .sidebar { width: 250px; background: var(--white); height: 100vh; border-right: 1px solid var(--border-color); padding: 1rem; position: fixed; }
+        .sidebar h2 { color: var(--primary-dark); margin-top: 0; }
+        .sidebar-menu { list-style: none; padding: 0; }
+        .sidebar-menu li { padding: 0.75rem 1rem; margin-bottom: 0.5rem; border-radius: 0.375rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; color: var(--text-muted); }
+        .sidebar-menu li:hover, .sidebar-menu li.active { background: var(--bg-light); color: var(--primary-dark); font-weight: 600; }
+        .main-content { margin-left: 250px; flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
+        .topbar { background: var(--white); padding: 1rem 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .content-area { padding: 2rem; flex: 1; }
+        
+        /* Tabs */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* Table Styles */
+        .card { background: var(--white); border-radius: 0.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 1.5rem; margin-bottom: 1.5rem; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { font-weight: 600; color: var(--text-muted); background: var(--bg-light); }
+        
+        .badge { padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 500; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        
+        .btn { padding: 0.5rem 1rem; border: none; border-radius: 0.375rem; cursor: pointer; font-size: 0.875rem; transition: background-color 0.2s; }
+        .btn-primary { background: var(--primary); color: var(--white); }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-danger { background: var(--danger); color: var(--white); }
+        .btn-success { background: #22c55e; color: var(--white); }
+        .btn-warning { background: var(--warning); color: var(--white); }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-dark); }
+        
+        .actions-cell { display: flex; gap: 0.5rem; }
+        
+        .search-bar { padding: 0.5rem 1rem; border: 1px solid var(--border-color); border-radius: 0.375rem; width: 300px; }
+        .filter-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        
+        /* Modals */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--white); padding: 2rem; border-radius: 0.5rem; width: 100%; max-width: 500px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .modal-header h3 { margin: 0; }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
+        
+        /* Pagination */
+        .pagination { display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
+        .page-btn { padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); background: var(--white); border-radius: 0.375rem; cursor: pointer; }
+        .page-btn.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>SharePlate Admin</h2>
+        <ul class="sidebar-menu">
+            <li class="tab-link active" data-tab="donors"><i class="fa-solid fa-handshake-angle"></i> Donors</li>
+            <li class="tab-link" data-tab="ngos"><i class="fa-solid fa-building-ngo"></i> NGOs</li>
+            <li class="tab-link" data-tab="volunteers"><i class="fa-solid fa-users"></i> Volunteers</li>
+            <li class="tab-link" data-tab="logs"><i class="fa-solid fa-chart-line"></i> Activity Logs</li>
+            <li><a href="db-overview.html" style="text-decoration:none; color:inherit; display:flex; gap:0.75rem; align-items:center;"><i class="fa-solid fa-database"></i> DB Overview</a></li>
+            <li id="logoutBtn" style="margin-top: 2rem;"><i class="fa-solid fa-sign-out-alt"></i> Logout</li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="topbar">
+            <div><h3 id="currentTabTitle" style="margin:0;">Donors Administration</h3></div>
+            <div class="user-info">Admin User</div>
+        </div>
+        
+        <div class="content-area">
+            <!-- Donors Tab -->
+            <div id="donors" class="tab-content active">
+                <div class="card">
+                    <div class="filter-controls">
+                        <input type="text" class="search-bar" id="donorSearch" placeholder="Search donors...">
+                    </div>
+                    <table id="donorsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Organization</th>
+                                <th>Type</th>
+                                <th>City</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- NGOs Tab -->
+            <div id="ngos" class="tab-content">
+                <div class="card">
+                    <div class="filter-controls">
+                        <input type="text" class="search-bar" id="ngoSearch" placeholder="Search NGOs...">
+                        <select id="ngoStatusFilter" style="padding:0.5rem; border:1px solid var(--border-color); border-radius:0.375rem;">
+                            <option value="">All Statuses</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                    </div>
+                    <table id="ngosTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Organization</th>
+                                <th>Reg. Number</th>
+                                <th>Service Area</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Volunteers Tab -->
+            <div id="volunteers" class="tab-content">
+                <div class="card">
+                    <div class="filter-controls">
+                        <input type="text" class="search-bar" id="volSearch" placeholder="Search volunteers...">
+                    </div>
+                    <table id="volunteersTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Availability</th>
+                                <th>Service Area</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Activity Logs Tab -->
+            <div id="logs" class="tab-content">
+                <div class="card">
+                    <div class="filter-controls">
+                        <input type="text" class="search-bar" id="logSearch" placeholder="Search logs...">
+                    </div>
+                    <table id="logsTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Entity</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                    <div class="pagination" id="logPagination">
+                        <!-- Pagination buttons -->
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Donor View Modal -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Details</h3>
+                <button class="close-btn" onclick="closeModal('viewModal')">&times;</button>
+            </div>
+            <div id="modalBody" style="line-height: 1.6;">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Confirm Action</h3>
+                <button class="close-btn" onclick="closeModal('confirmModal')">&times;</button>
+            </div>
+            <p id="confirmMessage">Are you sure you want to proceed?</p>
+            <div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:2rem;">
+                <button class="btn btn-outline" onclick="closeModal('confirmModal')">Cancel</button>
+                <button class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock data & Utility
+        const SharePlate = {
+            formatRelativeTime: (dateStr) => {
+                const date = new Date(dateStr);
+                const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+                const daysDifference = Math.round((date.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+                return rtf.format(daysDifference, 'day');
+            },
+            apiBase: '/api' // Replace with actual API base
+        };
+        
+        let confirmActionCallback = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Check Admin Status (Mock)
+            const isAdmin = true; // localStorage.getItem('role') === 'ADMIN';
+            if (!isAdmin) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Tab Switching Logic
+            const urlParams = new URLSearchParams(window.location.search);
+            const activeTab = urlParams.get('tab') || 'donors';
+            switchTab(activeTab);
+
+            document.querySelectorAll('.tab-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const tabId = e.currentTarget.dataset.tab;
+                    if (tabId) {
+                        const newUrl = new URL(window.location);
+                        newUrl.searchParams.set('tab', tabId);
+                        window.history.pushState({}, '', newUrl);
+                        switchTab(tabId);
+                    }
+                });
+            });
+
+            // Set up Confirm Button
+            document.getElementById('confirmActionBtn').addEventListener('click', () => {
+                if (confirmActionCallback) {
+                    confirmActionCallback();
+                    closeModal('confirmModal');
+                }
+            });
+            
+            // Set up search inputs (mock simple filtering)
+            document.getElementById('donorSearch').addEventListener('input', loadDonors);
+            document.getElementById('ngoStatusFilter').addEventListener('change', loadNGOs);
+            document.getElementById('ngoSearch').addEventListener('input', loadNGOs);
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-link').forEach(l => l.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            const link = document.querySelector(`.tab-link[data-tab="${tabId}"]`);
+            if (link) link.classList.add('active');
+            
+            const titles = { donors: 'Donors Administration', ngos: 'NGOs Administration', volunteers: 'Volunteers Administration', logs: 'Activity Logs' };
+            document.getElementById('currentTabTitle').textContent = titles[tabId];
+
+            // Load Data
+            if (tabId === 'donors') loadDonors();
+            else if (tabId === 'ngos') loadNGOs();
+            else if (tabId === 'volunteers') loadVolunteers();
+            else if (tabId === 'logs') loadLogs();
+        }
+
+        // Mock API Fetch Functions (In reality, replace with fetch(SharePlate.apiBase + '/...'))
+        async function loadDonors() {
+            // Mock Data
+            const donors = [
+                { id: 1, name: 'John Doe', org: 'Individual', type: 'INDIVIDUAL', city: 'New York', status: 'ACTIVE' },
+                { id: 2, name: 'Jane Smith', org: 'Fresh Foods Inc.', type: 'CORPORATE', city: 'Los Angeles', status: 'ACTIVE' }
+            ];
+            
+            const tbody = document.querySelector('#donorsTable tbody');
+            tbody.innerHTML = '';
+            donors.forEach(d => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${d.id}</td>
+                        <td>${d.name}</td>
+                        <td>${d.org}</td>
+                        <td><span class="badge badge-blue">${d.type}</span></td>
+                        <td>${d.city}</td>
+                        <td class="actions-cell">
+                            <button class="btn btn-outline" onclick="viewDonor(${d.id})"><i class="fa fa-eye"></i></button>
+                            <button class="btn btn-outline" onclick="editDonor(${d.id})"><i class="fa fa-pencil"></i></button>
+                            <button class="btn btn-danger" onclick="deleteDonor(${d.id})"><i class="fa fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function loadNGOs() {
+            const filterStatus = document.getElementById('ngoStatusFilter').value;
+            // Mock Data
+            let ngos = [
+                { id: 101, name: 'Alice', org: 'Helping Hands', reg: 'REG123', area: 'Downtown', status: 'APPROVED' },
+                { id: 102, name: 'Bob', org: 'Food Care', reg: 'REG456', area: 'Uptown', status: 'PENDING' },
+                { id: 103, name: 'Charlie', org: 'No Hunger', reg: 'REG789', area: 'Suburbs', status: 'REJECTED' }
+            ];
+            
+            if (filterStatus) {
+                ngos = ngos.filter(n => n.status === filterStatus);
+            }
+
+            const tbody = document.querySelector('#ngosTable tbody');
+            tbody.innerHTML = '';
+            ngos.forEach(n => {
+                let badgeClass = 'badge-amber';
+                if (n.status === 'APPROVED') badgeClass = 'badge-green';
+                if (n.status === 'REJECTED') badgeClass = 'badge-red';
+                
+                let actions = `<button class="btn btn-outline" onclick="viewNGO(${n.id})"><i class="fa fa-eye"></i></button>`;
+                if (n.status === 'PENDING') {
+                    actions += `
+                        <button class="btn btn-success" onclick="approveNGO(${n.id}, 'APPROVED')"><i class="fa fa-check"></i></button>
+                        <button class="btn btn-danger" onclick="approveNGO(${n.id}, 'REJECTED')"><i class="fa fa-times"></i></button>
+                    `;
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${n.id}</td>
+                        <td>${n.name}</td>
+                        <td>${n.org}</td>
+                        <td>${n.reg}</td>
+                        <td>${n.area}</td>
+                        <td><span class="badge ${badgeClass}">${n.status}</span></td>
+                        <td class="actions-cell">${actions}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function loadVolunteers() {
+            // Mock Data
+            const vols = [
+                { id: 201, name: 'Sam Wilson', email: 'sam@test.com', phone: '1234567890', avail: 'AVAILABLE', area: 'Downtown' }
+            ];
+            const tbody = document.querySelector('#volunteersTable tbody');
+            tbody.innerHTML = '';
+            vols.forEach(v => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${v.id}</td>
+                        <td>${v.name}</td>
+                        <td>${v.email}</td>
+                        <td>${v.phone}</td>
+                        <td><span class="badge badge-green">${v.avail}</span></td>
+                        <td>${v.area}</td>
+                        <td class="actions-cell">
+                            <button class="btn btn-outline" onclick="viewVol(${v.id})"><i class="fa fa-eye"></i></button>
+                            <button class="btn btn-outline" onclick="editVol(${v.id})"><i class="fa fa-pencil"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function loadLogs() {
+            const logs = [
+                { time: new Date().toISOString(), user: 'Admin', action: 'APPROVE_NGO', entity: 'NGO 102', details: 'Status set to APPROVED' },
+                { time: new Date(Date.now() - 86400000).toISOString(), user: 'System', action: 'CLEANUP', entity: 'Donations', details: 'Expired donations removed' }
+            ];
+            const tbody = document.querySelector('#logsTable tbody');
+            tbody.innerHTML = '';
+            logs.forEach(l => {
+                let actColor = 'badge-blue';
+                if(l.action.includes('APPROVE')) actColor = 'badge-green';
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${SharePlate.formatRelativeTime(l.time)}</td>
+                        <td>${l.user}</td>
+                        <td><span class="badge ${actColor}">${l.action}</span></td>
+                        <td>${l.entity}</td>
+                        <td>${l.details}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Actions
+        function viewDonor(id) {
+            document.getElementById('modalTitle').textContent = `Donor Profile #${id}`;
+            document.getElementById('modalBody').innerHTML = `<p>Loading donor ${id} details...</p><p>Total Donations: 5</p>`;
+            openModal('viewModal');
+        }
+        
+        function editDonor(id) {
+            showToast(`Edit donor ${id} functionality triggered.`);
+        }
+
+        function deleteDonor(id) {
+            confirmAction(`Are you sure you want to delete donor #${id}?`, () => {
+                // fetch DELETE api/donors/id
+                showToast(`Donor ${id} deleted.`);
+                loadDonors();
+            });
+        }
+        
+        function viewNGO(id) {
+            document.getElementById('modalTitle').textContent = `NGO Profile #${id}`;
+            document.getElementById('modalBody').innerHTML = `<p>Loading NGO ${id} details...</p>`;
+            openModal('viewModal');
+        }
+
+        function approveNGO(id, status) {
+            confirmAction(`Set NGO #${id} status to ${status}?`, () => {
+                // fetch PUT /api/ngos/{id}/approval with {status}
+                showToast(`NGO ${id} updated to ${status}.`);
+                loadNGOs();
+            });
+        }
+        
+        function viewVol(id) {
+            document.getElementById('modalTitle').textContent = `Volunteer Profile #${id}`;
+            document.getElementById('modalBody').innerHTML = `<p>Loading Volunteer ${id} details...</p>`;
+            openModal('viewModal');
+        }
+        
+        function editVol(id) {
+            showToast(`Edit volunteer ${id} availability functionality triggered.`);
+        }
+
+        // Modals & Utilities
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        
+        function confirmAction(msg, cb) {
+            document.getElementById('confirmMessage').textContent = msg;
+            confirmActionCallback = cb;
+            openModal('confirmModal');
+        }
+        
+        function showToast(msg) {
+            alert(msg); // Placeholder for actual toast notification
+        }
+    </script>
+</body>
+</html>

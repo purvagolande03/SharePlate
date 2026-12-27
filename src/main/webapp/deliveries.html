@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deliveries — SharePlate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="main-content">
+            <header class="topbar" id="topbar"></header>
+            <div class="content-area">
+                <div class="page-header">
+                    <div>
+                        <h1 id="pageTitle">Deliveries</h1>
+                        <p class="page-subtitle" id="pageSubtitle">Manage pickup and delivery tasks</p>
+                    </div>
+                    <div class="page-actions" id="pageActions"></div>
+                </div>
+
+                <div class="filter-bar">
+                    <div class="filter-bar-search">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="searchInput" class="form-input" placeholder="Search deliveries...">
+                    </div>
+                    <select id="statusFilter" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="ASSIGNED">Assigned</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="PICKED_UP">Picked Up</option>
+                        <option value="DELIVERED">Delivered</option>
+                        <option value="FAILED">Failed</option>
+                        <option value="DECLINED">Declined</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                    <button class="btn btn-ghost" onclick="clearFilters()"><i data-lucide="x"></i> Clear</button>
+                </div>
+
+                <div id="deliveriesTable"></div>
+                <div id="pagination"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="js/mock-backend.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+    let deliveries = [];
+    let currentPage = 1;
+    const perPage = 10;
+    let currentUser = null;
+
+    (async function() {
+        currentUser = await SharePlate.initPage();
+        if (!currentUser) return;
+
+        setupPage();
+        await loadDeliveries();
+
+        document.getElementById('searchInput').addEventListener('input', debounce(loadDeliveries, 300));
+        document.getElementById('statusFilter').addEventListener('change', loadDeliveries);
+    })();
+
+    function setupPage() {
+        const role = currentUser.role;
+        if (role === 'ADMIN') {
+            document.getElementById('pageTitle').textContent = 'All Deliveries';
+            document.getElementById('pageSubtitle').textContent = 'Manage and assign deliveries across the platform';
+            document.getElementById('pageActions').innerHTML =
+                '<button class="btn btn-primary" onclick="showAssignModal()"><i data-lucide="plus"></i> Assign Delivery</button>';
+        } else if (role === 'VOLUNTEER') {
+            document.getElementById('pageTitle').textContent = 'My Deliveries';
+            document.getElementById('pageSubtitle').textContent = 'View and manage your assigned delivery tasks';
+        } else if (role === 'DONOR') {
+            document.getElementById('pageTitle').textContent = 'Delivery Tracking';
+            document.getElementById('pageSubtitle').textContent = 'Track deliveries for your donations';
+        } else if (role === 'NGO') {
+            document.getElementById('pageTitle').textContent = 'Delivery Tracking';
+            document.getElementById('pageSubtitle').textContent = 'Track deliveries for your requests';
+        }
+        lucide.createIcons();
+    }
+
+    async function loadDeliveries() {
+        SharePlate.showLoading('#deliveriesTable');
+        try {
+            let endpoint = '/deliveries';
+            const params = new URLSearchParams();
+            const status = document.getElementById('statusFilter').value;
+            if (status) params.set('status', status);
+            if (currentUser.role === 'VOLUNTEER') params.set('volunteer_id', currentUser.userId);
+            const qs = params.toString();
+            if (qs) endpoint += '?' + qs;
+
+            deliveries = await SharePlate.get(endpoint);
+            if (!Array.isArray(deliveries)) deliveries = [];
+
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            if (search) {
+                deliveries = deliveries.filter(d =>
+                    (d.donationName || '').toLowerCase().includes(search) ||
+                    (d.volunteerName || '').toLowerCase().includes(search) ||
+                    (d.ngoName || '').toLowerCase().includes(search)
+                );
+            }
+            renderDeliveries();
+        } catch (err) {
+            SharePlate.error(err.message || 'Failed to load deliveries');
+            document.getElementById('deliveriesTable').innerHTML = '';
+        }
+    }
+
+    function renderDeliveries() {
+        const container = document.getElementById('deliveriesTable');
+        if (!deliveries.length) {
+            SharePlate.showEmptyState('#deliveriesTable', 'truck', 'No deliveries found');
+            document.getElementById('pagination').innerHTML = '';
+            return;
+        }
+
+        const start = (currentPage - 1) * perPage;
+        const paginated = deliveries.slice(start, start + perPage);
+        const totalPages = Math.ceil(deliveries.length / perPage);
+
+        let html = '<div class="table-container"><table class="data-table"><thead><tr>';
+        html += '<th>ID</th><th>Donation</th><th>NGO</th><th>Volunteer</th>';
+        html += '<th>Scheduled</th><th>Status</th><th>Actions</th>';
+        html += '</tr></thead><tbody>';
+
+        paginated.forEach(d => {
+            html += `<tr>
+                <td>#${d.deliveryId}</td>
+                <td>${SharePlate.escapeHtml(d.donationName || '—')}</td>
+                <td>${SharePlate.escapeHtml(d.ngoName || '—')}</td>
+                <td>${SharePlate.escapeHtml(d.volunteerName || '—')}</td>
+                <td>${SharePlate.formatDateTime(d.scheduledPickup)}</td>
+                <td>${SharePlate.statusBadge(d.status)}</td>
+                <td class="table-actions">${getActions(d)}</td>
+            </tr>`;
+        });
+
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+        lucide.createIcons();
+
+        SharePlate.renderPagination('#pagination', currentPage, totalPages, (page) => {
+            currentPage = page;
+            renderDeliveries();
+        });
+    }
+
+    function getActions(d) {
+        let btns = `<button class="btn btn-ghost btn-sm" onclick="viewDelivery(${d.deliveryId})" title="View"><i data-lucide="eye"></i></button>`;
+
+        if (currentUser.role === 'VOLUNTEER' && d.volunteerId === currentUser.userId) {
+            if (d.status === 'ASSIGNED') {
+                btns += ` <button class="btn btn-primary btn-sm" onclick="acceptDelivery(${d.deliveryId})">Accept</button>`;
+                btns += ` <button class="btn btn-danger btn-sm" onclick="showDeclineModal(${d.deliveryId})">Decline</button>`;
+            } else if (d.status === 'ACCEPTED') {
+                btns += ` <button class="btn btn-primary btn-sm" onclick="pickupDelivery(${d.deliveryId})">Picked Up</button>`;
+            } else if (d.status === 'PICKED_UP') {
+                btns += ` <button class="btn btn-primary btn-sm" onclick="completeDelivery(${d.deliveryId})">Delivered</button>`;
+                btns += ` <button class="btn btn-danger btn-sm" onclick="showFailModal(${d.deliveryId})">Failed</button>`;
+            }
+        }
+        return btns;
+    }
+
+    async function viewDelivery(id) {
+        try {
+            const d = await SharePlate.get(`/deliveries/${id}`);
+            const content = `
+                <div class="detail-grid">
+                    <div class="detail-row"><span class="detail-label">Delivery ID</span><span>#${d.deliveryId}</span></div>
+                    <div class="detail-row"><span class="detail-label">Donation</span><span>${SharePlate.escapeHtml(d.donationName || '—')}</span></div>
+                    <div class="detail-row"><span class="detail-label">NGO</span><span>${SharePlate.escapeHtml(d.ngoName || '—')}</span></div>
+                    <div class="detail-row"><span class="detail-label">Donor</span><span>${SharePlate.escapeHtml(d.donorName || '—')}</span></div>
+                    <div class="detail-row"><span class="detail-label">Volunteer</span><span>${SharePlate.escapeHtml(d.volunteerName || '—')}</span></div>
+                    <div class="detail-row"><span class="detail-label">Pickup Address</span><span>${SharePlate.escapeHtml(d.pickupAddress || '—')}</span></div>
+                    <div class="detail-row"><span class="detail-label">Status</span><span>${SharePlate.statusBadge(d.status)}</span></div>
+                    <div class="detail-row"><span class="detail-label">Scheduled</span><span>${SharePlate.formatDateTime(d.scheduledPickup)}</span></div>
+                    <div class="detail-row"><span class="detail-label">Picked Up</span><span>${SharePlate.formatDateTime(d.pickedUpAt)}</span></div>
+                    <div class="detail-row"><span class="detail-label">Delivered</span><span>${SharePlate.formatDateTime(d.deliveredAt)}</span></div>
+                    ${d.failureReason ? `<div class="detail-row"><span class="detail-label">Failure Reason</span><span class="text-danger">${SharePlate.escapeHtml(d.failureReason)}</span></div>` : ''}
+                    <div class="detail-row"><span class="detail-label">Created</span><span>${SharePlate.formatDateTime(d.createdAt)}</span></div>
+                </div>
+            `;
+            SharePlate.showModal('Delivery Details', content, [
+                { label: 'Close', class: 'btn-secondary', onClick: () => SharePlate.closeModal() }
+            ]);
+        } catch (err) {
+            SharePlate.error(err.message || 'Failed to load delivery details');
+        }
+    }
+
+    async function acceptDelivery(id) {
+        SharePlate.confirm('Accept this delivery assignment?', async () => {
+            try {
+                await SharePlate.put(`/deliveries/${id}/accept`);
+                SharePlate.success('Delivery accepted!');
+                await loadDeliveries();
+            } catch (err) { SharePlate.error(err.message); }
+        }, 'Accept Delivery');
+    }
+
+    function showDeclineModal(id) {
+        const content = `
+            <div class="form-group">
+                <label class="form-label">Reason for declining *</label>
+                <textarea id="declineReason" class="form-textarea" rows="3" placeholder="Enter reason..." required></textarea>
+            </div>
+        `;
+        SharePlate.showModal('Decline Delivery', content, [
+            { label: 'Cancel', class: 'btn-secondary', onClick: () => SharePlate.closeModal() },
+            { label: 'Decline', class: 'btn-danger', onClick: async () => {
+                const reason = document.getElementById('declineReason').value.trim();
+                if (!reason) { SharePlate.warning('Please provide a reason'); return; }
+                try {
+                    await SharePlate.put(`/deliveries/${id}/decline`, { reason });
+                    SharePlate.closeModal();
+                    SharePlate.success('Delivery declined');
+                    await loadDeliveries();
+                } catch (err) { SharePlate.error(err.message); }
+            }}
+        ]);
+    }
+
+    async function pickupDelivery(id) {
+        SharePlate.confirm('Confirm you have picked up the food?', async () => {
+            try {
+                await SharePlate.put(`/deliveries/${id}/pickup`);
+                SharePlate.success('Marked as picked up!');
+                await loadDeliveries();
+            } catch (err) { SharePlate.error(err.message); }
+        }, 'Confirm Pickup');
+    }
+
+    async function completeDelivery(id) {
+        SharePlate.confirm('Confirm the food has been delivered successfully?', async () => {
+            try {
+                await SharePlate.put(`/deliveries/${id}/complete`);
+                SharePlate.success('Delivery completed! Thank you!');
+                await loadDeliveries();
+            } catch (err) { SharePlate.error(err.message); }
+        }, 'Confirm Delivery');
+    }
+
+    function showFailModal(id) {
+        const content = `
+            <div class="form-group">
+                <label class="form-label">Reason for failure *</label>
+                <textarea id="failReason" class="form-textarea" rows="3" placeholder="Explain what went wrong..." required></textarea>
+            </div>
+        `;
+        SharePlate.showModal('Report Failed Delivery', content, [
+            { label: 'Cancel', class: 'btn-secondary', onClick: () => SharePlate.closeModal() },
+            { label: 'Report Failure', class: 'btn-danger', onClick: async () => {
+                const reason = document.getElementById('failReason').value.trim();
+                if (!reason) { SharePlate.warning('Please provide a reason'); return; }
+                try {
+                    await SharePlate.put(`/deliveries/${id}/fail`, { failureReason: reason });
+                    SharePlate.closeModal();
+                    SharePlate.success('Failure reported');
+                    await loadDeliveries();
+                } catch (err) { SharePlate.error(err.message); }
+            }}
+        ]);
+    }
+
+    async function showAssignModal() {
+        try {
+            const [requests, volunteers] = await Promise.all([
+                SharePlate.get('/requests?status=APPROVED'),
+                SharePlate.get('/volunteers')
+            ]);
+
+            const approvedRequests = Array.isArray(requests) ? requests.filter(r => r.status === 'APPROVED') : [];
+            const availableVols = Array.isArray(volunteers) ? volunteers.filter(v =>
+                (v.availabilityStatus || (v.user && v.user.accountStatus)) === 'AVAILABLE' ||
+                v.availabilityStatus === 'AVAILABLE'
+            ) : [];
+
+            const content = `
+                <div class="form-group">
+                    <label class="form-label">Select Approved Request *</label>
+                    <select id="assignRequestId" class="form-select" required>
+                        <option value="">— Select a request —</option>
+                        ${approvedRequests.map(r => `<option value="${r.requestId}">#${r.requestId} — ${SharePlate.escapeHtml(r.donationName || 'Donation')} (${r.requestedQuantity} qty) → ${SharePlate.escapeHtml(r.ngoName || 'NGO')}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assign Volunteer *</label>
+                    <select id="assignVolunteerId" class="form-select" required>
+                        <option value="">— Select a volunteer —</option>
+                        ${availableVols.map(v => {
+                            const name = v.user ? v.user.fullName : ('Volunteer #' + v.volunteerId);
+                            const area = v.serviceArea || '';
+                            return `<option value="${v.volunteerId}">${SharePlate.escapeHtml(name)} (${SharePlate.escapeHtml(area)}) — ${v.availabilityStatus}</option>`;
+                        }).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Scheduled Pickup *</label>
+                    <input type="datetime-local" id="assignScheduled" class="form-input" required>
+                </div>
+            `;
+
+            SharePlate.showModal('Assign Delivery', content, [
+                { label: 'Cancel', class: 'btn-secondary', onClick: () => SharePlate.closeModal() },
+                { label: 'Assign', class: 'btn-primary', onClick: async () => {
+                    const requestId = document.getElementById('assignRequestId').value;
+                    const volunteerId = document.getElementById('assignVolunteerId').value;
+                    const scheduled = document.getElementById('assignScheduled').value;
+
+                    if (!requestId || !volunteerId || !scheduled) {
+                        SharePlate.warning('All fields are required');
+                        return;
+                    }
+
+                    try {
+                        await SharePlate.post('/deliveries', {
+                            requestId: parseInt(requestId),
+                            volunteerId: parseInt(volunteerId),
+                            scheduledPickup: scheduled
+                        });
+                        SharePlate.closeModal();
+                        SharePlate.success('Delivery assigned successfully!');
+                        await loadDeliveries();
+                    } catch (err) { SharePlate.error(err.message); }
+                }}
+            ]);
+            lucide.createIcons();
+        } catch (err) {
+            SharePlate.error('Failed to load data for assignment');
+        }
+    }
+
+    function clearFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('statusFilter').value = '';
+        currentPage = 1;
+        loadDeliveries();
+    }
+
+    function debounce(func, wait) {
+        let timeout;
+        return function(...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+    }
+    </script>
+</body>
+</html>

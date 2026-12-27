@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donations - SharePlate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-gray-50">
+    <div id="app" class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>SharePlate</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item">
+                    <i data-lucide="layout-dashboard"></i> Dashboard
+                </a>
+                <a href="donations.html" class="nav-item active">
+                    <i data-lucide="heart"></i> Donations
+                </a>
+                <a href="requests.html" class="nav-item">
+                    <i data-lucide="clipboard-list"></i> Requests
+                </a>
+                <a href="users.html" class="nav-item admin-only hidden">
+                    <i data-lucide="users"></i> Users
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="mobile-menu-btn d-lg-none" onclick="document.querySelector('.sidebar').classList.toggle('show')">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <h1 class="page-title" id="pageTitle">Donations</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="user-profile">
+                        <span id="userName" class="fw-medium">User</span>
+                        <span id="userRole" class="badge bg-secondary ms-2">Role</span>
+                    </div>
+                    <button class="btn btn-outline-danger btn-sm ms-3" onclick="SharePlate.logout()">
+                        <i data-lucide="log-out" class="icon-sm"></i> Logout
+                    </button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="content-area">
+                <!-- Filters & Actions -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0">Filter Donations</h5>
+                            <button class="btn btn-primary donor-only hidden" onclick="openCreateModal()">
+                                <i data-lucide="plus"></i> Create Donation
+                            </button>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <input type="text" id="searchInput" class="form-control" placeholder="Search food name...">
+                            </div>
+                            <div class="col-md-3">
+                                <select id="categoryFilter" class="form-select">
+                                    <option value="">All Categories</option>
+                                    <option value="COOKED_FOOD">Cooked Food</option>
+                                    <option value="RAW_INGREDIENTS">Raw Ingredients</option>
+                                    <option value="PACKAGED_FOOD">Packaged Food</option>
+                                    <option value="BAKED_GOODS">Baked Goods</option>
+                                    <option value="BEVERAGES">Beverages</option>
+                                    <option value="DAIRY">Dairy</option>
+                                    <option value="PRODUCE">Produce (Fruits/Vegetables)</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="statusFilter" class="form-select">
+                                    <option value="">All Statuses</option>
+                                    <option value="AVAILABLE">Available</option>
+                                    <option value="PARTIALLY_ALLOCATED">Partially Allocated</option>
+                                    <option value="FULLY_ALLOCATED">Fully Allocated</option>
+                                    <option value="COMPLETED">Completed</option>
+                                    <option value="EXPIRED">Expired</option>
+                                    <option value="WITHDRAWN">Withdrawn</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button class="btn btn-secondary w-100" onclick="applyFilters()">
+                                    <i data-lucide="filter"></i> Apply Filters
+                                </button>
+                                <button class="btn btn-outline-secondary ms-2" onclick="clearFilters()" title="Clear Filters">
+                                    <i data-lucide="x"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="card">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" id="donationsTable">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Food Name</th>
+                                        <th>Category</th>
+                                        <th>Donor</th>
+                                        <th>Quantity</th>
+                                        <th>Safe Until</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="donationsTableBody">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- Pagination -->
+                        <div class="p-3 border-top d-flex justify-content-between align-items-center">
+                            <span id="paginationInfo" class="text-muted small">Showing 0 of 0</span>
+                            <div class="pagination-controls d-flex gap-2" id="paginationControls">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Create / Edit Donation Modal -->
+    <div class="modal-backdrop hidden" id="donationModalBackdrop"></div>
+    <div class="modal hidden" id="donationModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="donationModalTitle">Create Donation</h5>
+                    <button type="button" class="btn-close" onclick="closeDonationModal()"><i data-lucide="x"></i></button>
+                </div>
+                <div class="modal-body">
+                    <form id="donationForm" onsubmit="handleDonationSubmit(event)">
+                        <input type="hidden" id="donationId">
+                        <div class="mb-3">
+                            <label class="form-label">Food Name *</label>
+                            <input type="text" id="foodName" class="form-control" required>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Category *</label>
+                                <select id="category" class="form-select" required>
+                                    <option value="">Select Category</option>
+                                    <option value="COOKED_FOOD">Cooked Food</option>
+                                    <option value="RAW_INGREDIENTS">Raw Ingredients</option>
+                                    <option value="PACKAGED_FOOD">Packaged Food</option>
+                                    <option value="BAKED_GOODS">Baked Goods</option>
+                                    <option value="BEVERAGES">Beverages</option>
+                                    <option value="DAIRY">Dairy</option>
+                                    <option value="PRODUCE">Produce (Fruits/Vegetables)</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Quantity *</label>
+                                <div class="input-group">
+                                    <input type="number" id="quantity" class="form-control" step="0.01" min="0.01" required>
+                                    <select id="unit" class="form-select" style="max-width: 100px;" required>
+                                        <option value="KG">KG</option>
+                                        <option value="LITRES">Litres</option>
+                                        <option value="PIECES">Pieces</option>
+                                        <option value="PLATES">Plates</option>
+                                        <option value="PACKETS">Packets</option>
+                                        <option value="BOXES">Boxes</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Prepared At *</label>
+                                <input type="datetime-local" id="preparedAt" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Safe Until *</label>
+                                <input type="datetime-local" id="safeUntil" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Pickup Address *</label>
+                            <input type="text" id="pickupAddress" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea id="description" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Storage Notes</label>
+                            <textarea id="storageNotes" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="modal-footer px-0 pb-0">
+                            <button type="button" class="btn btn-secondary" onclick="closeDonationModal()">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="btnSaveDonation">Save Donation</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Donation Modal -->
+    <div class="modal-backdrop hidden" id="viewModalBackdrop"></div>
+    <div class="modal hidden" id="viewModal">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Donation Details</h5>
+                    <button type="button" class="btn-close" onclick="closeViewModal()"><i data-lucide="x"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div id="viewModalContent">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+                <div class="modal-footer" id="viewModalFooter">
+                    <!-- Buttons populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Food Modal -->
+    <div class="modal-backdrop hidden" id="requestModalBackdrop"></div>
+    <div class="modal hidden" id="requestModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Request Food</h5>
+                    <button type="button" class="btn-close" onclick="closeRequestModal()"><i data-lucide="x"></i></button>
+                </div>
+                <div class="modal-body">
+                    <form id="requestForm" onsubmit="handleRequestSubmit(event)">
+                        <input type="hidden" id="reqDonationId">
+                        
+                        <div class="mb-3 bg-light p-3 rounded">
+                            <h6 id="reqFoodName" class="mb-1">Food Name</h6>
+                            <p class="text-muted small mb-0">Available: <span id="reqAvailableQty"></span> <span id="reqUnit"></span></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Requested Quantity *</label>
+                            <div class="input-group">
+                                <input type="number" id="reqQuantity" class="form-control" step="0.01" min="0.01" required>
+                                <span class="input-group-text" id="reqUnitLabel">Unit</span>
+                            </div>
+                            <div class="form-text">Cannot exceed available quantity.</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Notes / Planned Usage</label>
+                            <textarea id="reqNotes" class="form-control" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="modal-footer px-0 pb-0">
+                            <button type="button" class="btn btn-secondary" onclick="closeRequestModal()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Submit Request</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/mock-backend.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Init lucide icons
+        lucide.createIcons();
+
+        // Main logic
+        (async function() {
+            const user = await SharePlate.initPage();
+            if (!user) return;
+
+            let donations = [];
+            let currentPage = 1;
+            const perPage = 10;
+            let currentDonation = null;
+
+            // Setup page based on role
+            setupPage(user);
+            await loadDonations();
+
+            function setupPage(user) {
+                if (user.role === 'ADMIN') {
+                    document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                }
+                if (user.role === 'DONOR') {
+                    document.querySelectorAll('.donor-only').forEach(el => el.classList.remove('hidden'));
+                    document.getElementById('pageTitle').textContent = 'My Donations';
+                }
+                if (user.role === 'NGO') {
+                    document.getElementById('pageTitle').textContent = 'Browse Donations';
+                }
+            }
+
+            // Expose globally for inline event handlers
+            window.loadDonations = async function() {
+                const tbody = document.getElementById('donationsTableBody');
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><span class="ms-2">Loading...</span></td></tr>';
+                
+                try {
+                    let endpoint = '/api/donations';
+                    const params = new URLSearchParams();
+                    
+                    const search = document.getElementById('searchInput')?.value;
+                    const category = document.getElementById('categoryFilter')?.value;
+                    const status = document.getElementById('statusFilter')?.value;
+                    
+                    if (search) params.set('search', search);
+                    if (category) params.set('category', category);
+                    if (status) params.set('status', status);
+                    if (user.role === 'DONOR') params.set('donorId', user.userId);
+                    if (user.role === 'NGO') params.set('status', 'AVAILABLE'); 
+                    
+                    const queryStr = params.toString();
+                    if (queryStr) endpoint += '?' + queryStr;
+                    
+                    donations = await SharePlate.api(endpoint);
+                    if (!Array.isArray(donations)) donations = [];
+                    renderDonations();
+                } catch (err) {
+                    SharePlate.error(err.message || 'Failed to load donations');
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Error loading donations</td></tr>';
+                }
+            };
+
+            window.applyFilters = function() {
+                currentPage = 1;
+                loadDonations();
+            };
+
+            window.clearFilters = function() {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('categoryFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                currentPage = 1;
+                loadDonations();
+            };
+
+            function renderDonations() {
+                const tbody = document.getElementById('donationsTableBody');
+                if (!donations || donations.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No donations found.</td></tr>';
+                    document.getElementById('paginationInfo').textContent = 'Showing 0 of 0';
+                    document.getElementById('paginationControls').innerHTML = '';
+                    return;
+                }
+
+                const start = (currentPage - 1) * perPage;
+                const paginated = donations.slice(start, start + perPage);
+                const totalPages = Math.ceil(donations.length / perPage);
+
+                let html = '';
+                paginated.forEach(d => {
+                    const donorName = d.donor ? d.donor.name : 'Unknown';
+                    const availQty = d.availableQuantity !== undefined ? d.availableQuantity : d.quantity;
+                    
+                    let actions = '<button class="btn btn-sm btn-outline-secondary" onclick="viewDonation(' + d.id + ')" title="View Details"><i data-lucide="eye" class="icon-sm"></i></button>';
+                    
+                    if (user.role === 'DONOR') {
+                        if (d.status === 'AVAILABLE' || d.status === 'PARTIALLY_ALLOCATED') {
+                            actions += ' <button class="btn btn-sm btn-outline-primary ms-1" onclick="openEditModal(' + d.id + ')" title="Edit"><i data-lucide="edit" class="icon-sm"></i></button>';
+                            actions += ' <button class="btn btn-sm btn-outline-danger ms-1" onclick="withdrawDonation(' + d.id + ')" title="Withdraw"><i data-lucide="trash-2" class="icon-sm"></i></button>';
+                        }
+                    } else if (user.role === 'NGO') {
+                        if (d.status === 'AVAILABLE' || d.status === 'PARTIALLY_ALLOCATED') {
+                            actions += ' <button class="btn btn-sm btn-primary ms-1" onclick="openRequestModal(' + d.id + ')" title="Request Food"><i data-lucide="hand-heart" class="icon-sm"></i> Request</button>';
+                        }
+                    } else if (user.role === 'ADMIN') {
+                         actions += ' <button class="btn btn-sm btn-outline-danger ms-1" onclick="withdrawDonation(' + d.id + ')" title="Delete/Withdraw"><i data-lucide="trash-2" class="icon-sm"></i></button>';
+                    }
+
+                    html += '<tr>' +
+                            '<td>#' + d.id + '</td>' +
+                            '<td class="fw-medium">' + (d.title || d.foodName) + '</td>' +
+                            '<td><span class="badge bg-light text-dark border">' + d.category + '</span></td>' +
+                            '<td>' + donorName + '</td>' +
+                            '<td>' + availQty + ' / ' + d.quantity + ' ' + d.unit + '</td>' +
+                            '<td>' + SharePlate.formatDateTime(d.safeUntil) + '</td>' +
+                            '<td>' + SharePlate.statusBadge(d.status) + '</td>' +
+                            '<td class="text-end text-nowrap">' + actions + '</td>' +
+                        '</tr>';
+                });
+
+                tbody.innerHTML = html;
+                lucide.createIcons();
+
+                // Pagination logic
+                const end = Math.min(start + perPage, donations.length);
+                document.getElementById('paginationInfo').textContent = 'Showing ' + (start + 1) + ' to ' + end + ' of ' + donations.length;
+                
+                let pageHtml = '<button class="btn btn-sm btn-outline-secondary" ' + (currentPage === 1 ? 'disabled' : '') + ' onclick="changePage(' + (currentPage - 1) + ')">Prev</button>' +
+                    '<span class="px-2 align-self-center small">Page ' + currentPage + ' of ' + totalPages + '</span>' +
+                    '<button class="btn btn-sm btn-outline-secondary" ' + (currentPage === totalPages ? 'disabled' : '') + ' onclick="changePage(' + (currentPage + 1) + ')">Next</button>';
+                
+                document.getElementById('paginationControls').innerHTML = pageHtml;
+            }
+
+            window.changePage = function(page) {
+                const totalPages = Math.ceil(donations.length / perPage);
+                if (page < 1 || page > totalPages) return;
+                currentPage = page;
+                renderDonations();
+            };
+
+            window.openCreateModal = function() {
+                document.getElementById('donationForm').reset();
+                document.getElementById('donationId').value = '';
+                document.getElementById('donationModalTitle').textContent = 'Create Donation';
+                document.getElementById('btnSaveDonation').textContent = 'Save Donation';
+                
+                // Defaults
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('preparedAt').value = now.toISOString().slice(0, 16);
+                
+                const later = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                document.getElementById('safeUntil').value = later.toISOString().slice(0, 16);
+                
+                document.getElementById('donationModal').classList.remove('hidden');
+                document.getElementById('donationModalBackdrop').classList.remove('hidden');
+            };
+
+            window.closeDonationModal = function() {
+                document.getElementById('donationModal').classList.add('hidden');
+                document.getElementById('donationModalBackdrop').classList.add('hidden');
+            };
+
+            window.openEditModal = async function(id) {
+                const d = donations.find(x => x.id === id);
+                if (!d) return;
+                
+                document.getElementById('donationId').value = d.id;
+                document.getElementById('foodName').value = d.title || d.foodName;
+                document.getElementById('category').value = d.category;
+                document.getElementById('quantity').value = d.quantity;
+                document.getElementById('unit').value = d.unit;
+                
+                if (d.preparedAt) {
+                    document.getElementById('preparedAt').value = d.preparedAt.substring(0, 16);
+                }
+                if (d.safeUntil) {
+                    document.getElementById('safeUntil').value = d.safeUntil.substring(0, 16);
+                }
+                
+                document.getElementById('pickupAddress').value = d.pickupAddress || '';
+                document.getElementById('description').value = d.description || '';
+                document.getElementById('storageNotes').value = d.storageNotes || '';
+                
+                document.getElementById('donationModalTitle').textContent = 'Edit Donation';
+                document.getElementById('btnSaveDonation').textContent = 'Update Donation';
+                
+                document.getElementById('donationModal').classList.remove('hidden');
+                document.getElementById('donationModalBackdrop').classList.remove('hidden');
+            };
+
+            window.handleDonationSubmit = async function(e) {
+                e.preventDefault();
+                
+                const id = document.getElementById('donationId').value;
+                const foodName = document.getElementById('foodName').value;
+                const category = document.getElementById('category').value;
+                const quantity = parseFloat(document.getElementById('quantity').value);
+                const unit = document.getElementById('unit').value;
+                const preparedAt = document.getElementById('preparedAt').value;
+                const safeUntil = document.getElementById('safeUntil').value;
+                const pickupAddress = document.getElementById('pickupAddress').value;
+                const description = document.getElementById('description').value;
+                const storageNotes = document.getElementById('storageNotes').value;
+                
+                if (quantity <= 0) {
+                    SharePlate.error("Quantity must be greater than 0");
+                    return;
+                }
+                if (new Date(safeUntil) <= new Date(preparedAt)) {
+                    SharePlate.error("Safe Until must be after Prepared At");
+                    return;
+                }
+                if (new Date(safeUntil) <= new Date()) {
+                    SharePlate.error("Safe Until must be in the future");
+                    return;
+                }
+                
+                const payload = {
+                    foodName, title: foodName,
+                    category, quantity, unit,
+                    preparedAt: preparedAt + (preparedAt.length === 16 ? ':00' : ''),
+                    safeUntil: safeUntil + (safeUntil.length === 16 ? ':00' : ''),
+                    pickupAddress, description, storageNotes
+                };
+                
+                const btn = document.getElementById('btnSaveDonation');
+                const origText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                
+                try {
+                    if (id) {
+                        await SharePlate.api('/api/donations/' + id, {
+                            method: 'PUT',
+                            body: JSON.stringify(payload)
+                        });
+                        SharePlate.success('Donation updated successfully');
+                    } else {
+                        await SharePlate.api('/api/donations', {
+                            method: 'POST',
+                            body: JSON.stringify(payload)
+                        });
+                        SharePlate.success('Donation created successfully');
+                    }
+                    closeDonationModal();
+                    loadDonations();
+                } catch (err) {
+                    SharePlate.error(err.message || 'Failed to save donation');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = origText;
+                }
+            };
+
+            window.withdrawDonation = async function(id) {
+                if (!confirm('Are you sure you want to withdraw/delete this donation?')) return;
+                
+                try {
+                    await SharePlate.api('/api/donations/' + id, {
+                        method: 'DELETE'
+                    });
+                    SharePlate.success('Donation withdrawn successfully');
+                    loadDonations();
+                } catch (err) {
+                    SharePlate.error(err.message || 'Failed to withdraw donation');
+                }
+            };
+
+            window.viewDonation = async function(id) {
+                try {
+                    const d = await SharePlate.api('/api/donations/' + id);
+                    currentDonation = d;
+                    
+                    let donorInfo = '';
+                    if (d.donor) {
+                        donorInfo = '<div class="col-md-6 mb-3">' +
+                            '<h6 class="text-muted mb-1">Donor Details</h6>' +
+                            '<p class="mb-0 fw-medium">' + d.donor.name + '</p>' +
+                            '<p class="mb-0 small">' + d.donor.email + '</p>' +
+                            (d.donor.phone ? '<p class="mb-0 small">' + d.donor.phone + '</p>' : '') +
+                        '</div>';
+                    }
+
+                    const availQty = d.availableQuantity !== undefined ? d.availableQuantity : d.quantity;
+
+                    const html = '<div class="row">' +
+                            '<div class="col-md-6 mb-3">' +
+                                '<h4 class="mb-1">' + (d.title || d.foodName) + '</h4>' +
+                                '<span class="badge bg-light text-dark border mb-2">' + d.category + '</span> ' +
+                                SharePlate.statusBadge(d.status) +
+                            '</div>' +
+                            '<div class="col-md-6 mb-3 text-md-end">' +
+                                '<h3 class="mb-0 text-primary">' + availQty + ' <span class="fs-5 text-muted">' + d.unit + '</span></h3>' +
+                                '<p class="text-muted small mb-0">Total initially: ' + d.quantity + ' ' + d.unit + '</p>' +
+                            '</div>' +
+                        '</div><hr>' +
+                        '<div class="row">' +
+                            '<div class="col-md-6 mb-3">' +
+                                '<h6 class="text-muted mb-1">Timing</h6>' +
+                                '<p class="mb-1 small"><i data-lucide="clock" class="icon-sm"></i> Prepared: ' + SharePlate.formatDateTime(d.preparedAt) + '</p>' +
+                                '<p class="mb-0 small"><i data-lucide="alert-triangle" class="icon-sm"></i> Safe Until: ' + SharePlate.formatDateTime(d.safeUntil) + '</p>' +
+                            '</div>' + donorInfo +
+                        '</div>' +
+                        '<div class="mb-3">' +
+                            '<h6 class="text-muted mb-1">Pickup Address</h6>' +
+                            '<p class="mb-0 small bg-light p-2 rounded">' + (d.pickupAddress || 'No address provided') + '</p>' +
+                        '</div>' +
+                        '<div class="row">' +
+                            '<div class="col-md-6 mb-3">' +
+                                '<h6 class="text-muted mb-1">Description</h6>' +
+                                '<p class="mb-0 small">' + (d.description || 'N/A') + '</p>' +
+                            '</div>' +
+                            '<div class="col-md-6 mb-3">' +
+                                '<h6 class="text-muted mb-1">Storage Notes</h6>' +
+                                '<p class="mb-0 small">' + (d.storageNotes || 'N/A') + '</p>' +
+                            '</div>' +
+                        '</div>';
+
+                    document.getElementById('viewModalContent').innerHTML = html;
+                    lucide.createIcons();
+
+                    let footerHtml = '<button type="button" class="btn btn-secondary" onclick="closeViewModal()">Close</button>';
+                    
+                    if (user.role === 'NGO' && (d.status === 'AVAILABLE' || d.status === 'PARTIALLY_ALLOCATED')) {
+                        footerHtml += '<button type="button" class="btn btn-primary" onclick="closeViewModal(); openRequestModal(' + d.id + ')"><i data-lucide="hand-heart" class="icon-sm"></i> Request This Food</button>';
+                    }
+                    
+                    document.getElementById('viewModalFooter').innerHTML = footerHtml;
+                    lucide.createIcons();
+
+                    document.getElementById('viewModal').classList.remove('hidden');
+                    document.getElementById('viewModalBackdrop').classList.remove('hidden');
+                } catch (err) {
+                    SharePlate.error('Failed to load donation details');
+                }
+            };
+
+            window.closeViewModal = function() {
+                document.getElementById('viewModal').classList.add('hidden');
+                document.getElementById('viewModalBackdrop').classList.add('hidden');
+            };
+
+            window.openRequestModal = function(id) {
+                let d = donations.find(x => x.id === id);
+                if (!d) d = currentDonation;
+                if (!d) return;
+
+                document.getElementById('reqDonationId').value = d.id;
+                document.getElementById('reqFoodName').textContent = d.title || d.foodName;
+                document.getElementById('reqAvailableQty').textContent = d.availableQuantity !== undefined ? d.availableQuantity : d.quantity;
+                document.getElementById('reqUnit').textContent = d.unit;
+                document.getElementById('reqUnitLabel').textContent = d.unit;
+                
+                const qtyInput = document.getElementById('reqQuantity');
+                qtyInput.max = d.availableQuantity !== undefined ? d.availableQuantity : d.quantity;
+                qtyInput.value = '';
+                
+                document.getElementById('reqNotes').value = '';
+
+                document.getElementById('requestModal').classList.remove('hidden');
+                document.getElementById('requestModalBackdrop').classList.remove('hidden');
+            };
+
+            window.closeRequestModal = function() {
+                document.getElementById('requestModal').classList.add('hidden');
+                document.getElementById('requestModalBackdrop').classList.add('hidden');
+            };
+
+            window.handleRequestSubmit = async function(e) {
+                e.preventDefault();
+                
+                const donationId = document.getElementById('reqDonationId').value;
+                const quantity = parseFloat(document.getElementById('reqQuantity').value);
+                const notes = document.getElementById('reqNotes').value;
+                const maxQty = parseFloat(document.getElementById('reqQuantity').max);
+                
+                if (quantity <= 0 || quantity > maxQty) {
+                    SharePlate.error('Quantity must be between 0.01 and ' + maxQty);
+                    return;
+                }
+                
+                try {
+                    await SharePlate.api('/api/requests', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            donationId: parseInt(donationId),
+                            quantity: quantity,
+                            notes: notes
+                        })
+                    });
+                    
+                    SharePlate.success('Request submitted successfully');
+                    closeRequestModal();
+                    loadDonations();
+                } catch (err) {
+                    SharePlate.error(err.message || 'Failed to submit request');
+                }
+            };
+
+        })();
+    </script>
+</body>
+</html>

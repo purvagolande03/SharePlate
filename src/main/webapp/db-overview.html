@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharePlate - Database Overview</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --bg-light: #f8fafc;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --white: #ffffff;
+            --code-bg: #1e293b;
+            --code-text: #e2e8f0;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: var(--bg-light); color: var(--text-dark); line-height: 1.6; }
+        .header { background: var(--white); padding: 2rem; border-bottom: 1px solid var(--border-color); text-align: center; }
+        .header h1 { margin: 0; color: var(--primary-dark); display: flex; align-items: center; justify-content: center; gap: 1rem; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        
+        .card { background: var(--white); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); padding: 2rem; margin-bottom: 2rem; }
+        .card h2 { color: var(--primary-dark); margin-top: 0; border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem; cursor: pointer; display:flex; justify-content:space-between; }
+        .card h2::after { content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 1rem; color: var(--text-muted); }
+        .card.collapsed .card-content { display: none; }
+        .card.collapsed h2::after { content: '\f054'; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; margin-bottom: 1rem; }
+        th, td { padding: 0.75rem 1rem; text-align: left; border: 1px solid var(--border-color); }
+        th { font-weight: 600; background: var(--bg-light); }
+        
+        .pk { font-weight: bold; color: #b91c1c; } /* Red for Primary Key */
+        .fk { font-style: italic; color: #0369a1; } /* Blue for Foreign Key */
+        
+        pre { background: var(--code-bg); color: var(--code-text); padding: 1rem; border-radius: 0.5rem; overflow-x: auto; font-family: 'Courier New', Courier, monospace; }
+        code { font-family: 'Courier New', Courier, monospace; }
+        
+        .section-desc { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><i class="fa-solid fa-database"></i> SharePlate Database Overview</h1>
+        <p>A comprehensive guide to the SharePlate schema, relationships, and queries.</p>
+        <a href="admin.html" style="color:var(--primary); text-decoration:none; font-weight:bold;"><i class="fa fa-arrow-left"></i> Back to Admin</a>
+    </div>
+    
+    <div class="container">
+        <!-- 1. Database Schema Overview -->
+        <div class="card">
+            <h2>1. Database Schema Overview</h2>
+            <div class="card-content">
+                <p class="section-desc">The SharePlate database consists of 8 interconnected tables designed to manage users, food donations, requests, deliveries, and system activities.</p>
+                <ul>
+                    <li><strong>users:</strong> Core table storing authentication and common profile data for all platform actors.</li>
+                    <li><strong>donors:</strong> Specific profile data for individuals or organizations donating food.</li>
+                    <li><strong>ngos:</strong> Specific profile data for registered Non-Governmental Organizations requesting food.</li>
+                    <li><strong>volunteers:</strong> Specific profile data for individuals delivering food.</li>
+                    <li><strong>food_donations:</strong> Records of available food listed by donors.</li>
+                    <li><strong>food_requests:</strong> Claims made by NGOs on specific food donations.</li>
+                    <li><strong>deliveries:</strong> Logistics tracking for accepted food requests.</li>
+                    <li><strong>activity_logs:</strong> System audit trail of important actions.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 2. ER Diagram -->
+        <div class="card">
+            <h2>2. Entity-Relationship Diagram</h2>
+            <div class="card-content">
+                <div class="mermaid">
+                    erDiagram
+                        USERS ||--o| DONORS : "is a"
+                        USERS ||--o| NGOS : "is a"
+                        USERS ||--o| VOLUNTEERS : "is a"
+                        USERS ||--o{ ACTIVITY_LOGS : generates
+                        DONORS ||--o{ FOOD_DONATIONS : makes
+                        NGOS ||--o{ FOOD_REQUESTS : makes
+                        FOOD_DONATIONS ||--o{ FOOD_REQUESTS : receives
+                        FOOD_REQUESTS ||--o{ DELIVERIES : requires
+                        VOLUNTEERS ||--o{ DELIVERIES : fulfills
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Table Details -->
+        <div class="card">
+            <h2>3. Table Details</h2>
+            <div class="card-content">
+                <!-- Example Table: Users -->
+                <h3><i class="fa-solid fa-users"></i> users</h3>
+                <p>Stores core authentication and profile information.</p>
+                <table>
+                    <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+                    <tr><td class="pk"><i class="fa fa-key"></i> user_id</td><td>INT</td><td>PRIMARY KEY, AUTO_INCREMENT</td><td>Unique identifier</td></tr>
+                    <tr><td>email</td><td>VARCHAR(100)</td><td>UNIQUE, NOT NULL</td><td>Login email</td></tr>
+                    <tr><td>password_hash</td><td>VARCHAR(255)</td><td>NOT NULL</td><td>Bcrypt hash</td></tr>
+                    <tr><td>role</td><td>ENUM</td><td>NOT NULL</td><td>ADMIN, DONOR, NGO, VOLUNTEER</td></tr>
+                </table>
+
+                <!-- Example Table: Food Donations -->
+                <h3><i class="fa-solid fa-box"></i> food_donations</h3>
+                <p>Listings of food available for donation.</p>
+                <table>
+                    <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+                    <tr><td class="pk"><i class="fa fa-key"></i> donation_id</td><td>INT</td><td>PRIMARY KEY, AUTO_INCREMENT</td><td>Unique ID</td></tr>
+                    <tr><td class="fk"><i class="fa fa-link"></i> donor_id</td><td>INT</td><td>FOREIGN KEY -> donors(donor_id)</td><td>Reference to donor</td></tr>
+                    <tr><td>food_name</td><td>VARCHAR(100)</td><td>NOT NULL</td><td>Name of item</td></tr>
+                    <tr><td>quantity</td><td>DECIMAL(10,2)</td><td>NOT NULL, CHECK > 0</td><td>Amount</td></tr>
+                    <tr><td>status</td><td>ENUM</td><td>NOT NULL, DEFAULT 'AVAILABLE'</td><td>Current state</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. Key Relationships -->
+        <div class="card">
+            <h2>4. Key Relationships</h2>
+            <div class="card-content">
+                <p><strong>One-to-One:</strong> The <code>users</code> table has a 1:1 relationship with <code>donors</code>, <code>ngos</code>, and <code>volunteers</code>. The primary key of the sub-type tables (e.g., donor_id) serves simultaneously as the primary key and a foreign key referencing <code>user_id</code>.</p>
+                <p><strong>One-to-Many:</strong> A donor can make many <code>food_donations</code>. An NGO can make many <code>food_requests</code>. A donation can receive multiple requests (if partially allocated). A volunteer can manage multiple <code>deliveries</code>.</p>
+            </div>
+        </div>
+
+        <!-- 5. Referential Integrity -->
+        <div class="card">
+            <h2>5. Referential Integrity Rules</h2>
+            <div class="card-content">
+                <ul>
+                    <li><strong>CASCADE:</strong> Deleting a User cascades to their subtype (Donor/NGO/Volunteer).</li>
+                    <li><strong>RESTRICT:</strong> A Donor cannot be deleted if they have active Food Donations.</li>
+                    <li><strong>SET NULL:</strong> If a volunteer account is deleted, their past deliveries have <code>volunteer_id</code> set to NULL to preserve delivery history.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 6. Constraints & Indexes -->
+        <div class="card">
+            <h2>6. Constraints & Indexes</h2>
+            <div class="card-content">
+                <p><strong>CHECK Constraints:</strong></p>
+                <ul>
+                    <li><code>quantity > 0</code> in food_donations and food_requests.</li>
+                    <li><code>safe_until > prepared_at</code> in food_donations.</li>
+                </ul>
+                <p><strong>Indexes:</strong></p>
+                <ul>
+                    <li><code>idx_donation_status</code> on food_donations(status) to speed up querying available food.</li>
+                    <li><code>idx_request_date</code> on food_requests(request_date) for reporting.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 7. Normalization -->
+        <div class="card">
+            <h2>7. Normalization (3NF)</h2>
+            <div class="card-content">
+                <p>The schema adheres to the Third Normal Form (3NF):</p>
+                <ul>
+                    <li><strong>1NF:</strong> All attributes are atomic (e.g., separate address fields if needed, no multi-valued columns).</li>
+                    <li><strong>2NF:</strong> No partial dependencies; all non-key attributes depend on the entire primary key.</li>
+                    <li><strong>3NF:</strong> No transitive dependencies. E.g., NGO organization details are in the <code>ngos</code> table, not duplicated in <code>food_requests</code>. We JOIN to get the NGO name.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 8. JDBC & Transaction Handling -->
+        <div class="card">
+            <h2>8. JDBC & Transaction Handling</h2>
+            <div class="card-content">
+<pre><code>// Example: Transaction Management for Approving a Request
+Connection conn = null;
+try {
+    conn = dataSource.getConnection();
+    conn.setAutoCommit(false); // Start Transaction
+    
+    // 1. Update Request Status
+    PreparedStatement psReq = conn.prepareStatement(
+        "UPDATE food_requests SET status = 'APPROVED' WHERE request_id = ?"
+    );
+    psReq.setInt(1, reqId);
+    psReq.executeUpdate();
+    
+    // 2. Update Donation Status
+    PreparedStatement psDon = conn.prepareStatement(
+        "UPDATE food_donations SET status = 'ALLOCATED' WHERE donation_id = ?"
+    );
+    psDon.setInt(1, donId);
+    psDon.executeUpdate();
+    
+    conn.commit(); // Commit Transaction
+} catch (SQLException e) {
+    if (conn != null) conn.rollback(); // Rollback on failure
+} finally {
+    if (conn != null) {
+        conn.setAutoCommit(true);
+        conn.close(); // Return to connection pool
+    }
+}
+</code></pre>
+            </div>
+        </div>
+
+        <!-- 9 & 10. CRUD & SQL Query Examples -->
+        <div class="card">
+            <h2>9. & 10. SQL Query Examples</h2>
+            <div class="card-content">
+                <h3>1. INSERT a new food donation</h3>
+                <p>Creates a new available listing.</p>
+<pre><code>INSERT INTO food_donations (donor_id, food_name, category, description, quantity, unit, prepared_at, safe_until, pickup_address, storage_notes, status)
+VALUES (2, 'Vegetable Curry', 'COOKED_MEALS', 'Fresh curry for 30 people', 30.00, 'PLATES', NOW(), DATE_ADD(NOW(), INTERVAL 6 HOUR), 'Sharma Kitchen, Andheri', 'Keep warm', 'AVAILABLE');</code></pre>
+
+                <h3>2. SELECT available donations</h3>
+                <p>Joins food_donations -> donors (donor_id) -> users (user_id).</p>
+<pre><code>SELECT fd.*, u.full_name as donor_name 
+FROM food_donations fd
+JOIN donors d ON fd.donor_id = d.donor_id
+JOIN users u ON d.donor_id = u.user_id
+WHERE fd.status IN ('AVAILABLE', 'PARTIALLY_ALLOCATED') 
+  AND fd.safe_until > NOW();
+-- Joins: food_donations -> donors (donor_id) -> users (user_id)
+</code></pre>
+
+                <h3>3. UPDATE a donation</h3>
+                <p>Filters by both donation_id and donor_id for ownership verification.</p>
+<pre><code>UPDATE food_donations 
+SET food_name = 'Updated Dish Name', quantity = 25.00, updated_at = CURRENT_TIMESTAMP
+WHERE donation_id = 1 AND donor_id = 2;
+-- Filters by both donation_id and donor_id for ownership verification
+</code></pre>
+
+                <h3>4. DELETE an eligible record</h3>
+                <p>Only pending or cancelled requests can be safely deleted.</p>
+<pre><code>DELETE FROM food_requests 
+WHERE request_id = 12 AND status IN ('PENDING', 'CANCELLED');
+-- Only pending or cancelled requests can be safely deleted
+</code></pre>
+
+                <h3>5. JOIN donations with donor names</h3>
+                <p>Tables: food_donations JOIN donors ON donor_id, donors JOIN users ON donor_id=user_id.</p>
+<pre><code>SELECT fd.donation_id, fd.food_name, fd.category, fd.quantity, fd.unit,
+       fd.status, d.organization_name, u.full_name as donor_name
+FROM food_donations fd
+INNER JOIN donors d ON fd.donor_id = d.donor_id
+INNER JOIN users u ON d.donor_id = u.user_id
+ORDER BY fd.created_at DESC;
+-- Tables: food_donations JOIN donors ON donor_id, donors JOIN users ON donor_id=user_id
+</code></pre>
+
+                <h3>6. JOIN requests with NGO and donation details</h3>
+                <p>Tables: food_requests JOIN food_donations, food_requests JOIN ngos JOIN users.</p>
+<pre><code>SELECT fr.request_id, fd.food_name, fd.category, fr.requested_quantity, fd.unit,
+       n.organization_name as ngo_name, u.full_name as contact_person,
+       fr.status, fr.request_date
+FROM food_requests fr
+INNER JOIN food_donations fd ON fr.donation_id = fd.donation_id
+INNER JOIN ngos n ON fr.ngo_id = n.ngo_id
+INNER JOIN users u ON n.ngo_id = u.user_id
+ORDER BY fr.request_date DESC;
+-- Tables: food_requests JOIN food_donations, food_requests JOIN ngos JOIN users
+</code></pre>
+
+                <h3>7. Count donations by category</h3>
+                <p>Aggregates data grouping by category.</p>
+<pre><code>SELECT category, COUNT(*) as total_donations, 
+       SUM(quantity) as total_quantity
+FROM food_donations
+WHERE status != 'WITHDRAWN'
+GROUP BY category
+ORDER BY total_donations DESC;</code></pre>
+
+                <h3>8. Calculate completed deliveries</h3>
+                <p>Aggregates completed logistics records.</p>
+<pre><code>SELECT COUNT(*) as completed_deliveries,
+       SUM(fr.requested_quantity) as total_quantity_delivered
+FROM deliveries d
+JOIN food_requests fr ON d.request_id = fr.request_id
+WHERE d.status = 'DELIVERED';</code></pre>
+
+                <h3>9. Donations approaching safe-consumption deadline</h3>
+                <p>Filters records expiring within 6 hours.</p>
+<pre><code>SELECT fd.donation_id, fd.food_name, fd.safe_until,
+       TIMESTAMPDIFF(HOUR, NOW(), fd.safe_until) as hours_remaining,
+       u.full_name as donor_name, fd.pickup_address
+FROM food_donations fd
+JOIN donors d ON fd.donor_id = d.donor_id
+JOIN users u ON d.donor_id = u.user_id
+WHERE fd.status IN ('AVAILABLE', 'PARTIALLY_ALLOCATED')
+  AND fd.safe_until > NOW()
+  AND fd.safe_until <= DATE_ADD(NOW(), INTERVAL 6 HOUR)
+ORDER BY fd.safe_until ASC;</code></pre>
+
+                <h3>10. NGOs with the most fulfilled requests</h3>
+                <p>Groups by NGO, counts fulfilled requests, sums quantity.</p>
+<pre><code>SELECT n.organization_name, u.full_name as contact_person,
+       COUNT(*) as fulfilled_requests,
+       SUM(fr.requested_quantity) as total_quantity_received
+FROM food_requests fr
+JOIN ngos n ON fr.ngo_id = n.ngo_id
+JOIN users u ON n.ngo_id = u.user_id
+WHERE fr.status = 'FULFILLED'
+GROUP BY n.ngo_id, n.organization_name, u.full_name
+ORDER BY fulfilled_requests DESC;</code></pre>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+        
+        // Collapsible cards functionality
+        document.querySelectorAll('.card h2').forEach(header => {
+            header.addEventListener('click', () => {
+                header.parentElement.classList.toggle('collapsed');
+            });
+        });
+    </script>
+</body>
+</html>

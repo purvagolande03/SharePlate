@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharePlate — Food Donation & Redistribution Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        /* Landing page specific styles */
+        .hero {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--emerald-900) 0%, var(--emerald-700) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: white;
+            padding: var(--spacing-xl);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before, .hero::after {
+            content: '🍎';
+            position: absolute;
+            font-size: 4rem;
+            opacity: 0.1;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+
+        .hero::before { top: 20%; left: 10%; }
+        .hero::after { content: '🥦'; bottom: 20%; right: 10%; animation-delay: -5s; }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(-50px) rotate(20deg); }
+        }
+
+        .hero-content {
+            max-width: 800px;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: var(--spacing-lg);
+            color: white;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            opacity: 0.9;
+            margin-bottom: var(--spacing-xl);
+            line-height: 1.6;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: var(--spacing-md);
+            justify-content: center;
+        }
+        
+        .hero-buttons .btn-primary {
+            background-color: white;
+            color: var(--emerald-800);
+        }
+        
+        .hero-buttons .btn-primary:hover {
+            background-color: var(--gray-100);
+        }
+
+        .hero-buttons .btn-secondary {
+            border: 2px solid white;
+            color: white;
+            background: transparent;
+        }
+        
+        .hero-buttons .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: var(--spacing-md) var(--spacing-xl);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .nav.scrolled {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-md);
+            padding: var(--spacing-sm) var(--spacing-xl);
+        }
+
+        .nav.scrolled .logo, .nav.scrolled .nav-links a {
+            color: var(--gray-900);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: var(--spacing-lg);
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: white;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: var(--spacing-md);
+        }
+        
+        .nav-actions .btn-outline {
+            color: white;
+            border-color: white;
+        }
+        
+        .nav.scrolled .nav-actions .btn-outline {
+            color: var(--emerald-600);
+            border-color: var(--emerald-600);
+        }
+
+        .section {
+            padding: 100px var(--spacing-xl);
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .section-header h2 {
+            font-size: 2.5rem;
+            color: var(--gray-900);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .section-header p {
+            color: var(--gray-500);
+            font-size: 1.1rem;
+        }
+
+        .how-it-works {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--spacing-lg);
+            text-align: center;
+        }
+
+        .step {
+            position: relative;
+        }
+
+        .step-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--emerald-100);
+            color: var(--emerald-600);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto var(--spacing-md);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .step-icon svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        .step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 40px;
+            left: 60%;
+            width: 80%;
+            height: 2px;
+            background: var(--emerald-200);
+            z-index: 1;
+        }
+
+        .step h3 {
+            font-size: 1.25rem;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .step p {
+            color: var(--gray-600);
+            font-size: 0.9rem;
+        }
+
+        .features-bg {
+            background-color: var(--gray-50);
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--spacing-xl);
+        }
+
+        .feature-card {
+            background: white;
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--emerald-100);
+            color: var(--emerald-600);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .feature-card h3 {
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .feature-card p {
+            color: var(--gray-600);
+        }
+
+        .impact-bg {
+            background: var(--emerald-900);
+            color: white;
+            text-align: center;
+            padding: 80px var(--spacing-xl);
+        }
+        
+        .impact-bg .section-header h2, .impact-bg .section-header p {
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--spacing-lg);
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .stat-card {
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: var(--spacing-xs);
+            color: var(--emerald-400);
+        }
+        
+        .stat-label {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .social-impact {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .social-impact p {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            color: var(--gray-700);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        footer {
+            background: var(--gray-900);
+            color: white;
+            padding: 80px var(--spacing-xl) 40px;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: var(--spacing-xl);
+            max-width: 1200px;
+            margin: 0 auto;
+            margin-bottom: 60px;
+        }
+
+        .footer-col h4 {
+            color: white;
+            margin-bottom: var(--spacing-md);
+            font-size: 1.1rem;
+        }
+
+        .footer-col p {
+            color: var(--gray-400);
+            line-height: 1.6;
+        }
+
+        .footer-links {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .footer-links li {
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .footer-links a {
+            color: var(--gray-400);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: white;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--gray-500);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .how-it-works, .features, .stats-grid, .footer-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .step::after {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            .how-it-works, .features, .stats-grid, .footer-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="nav" id="navbar">
+        <a href="index.html" class="logo">
+            <i data-lucide="leaf"></i>
+            SharePlate
+        </a>
+        <div class="nav-links">
+            <a href="#how-it-works">How It Works</a>
+            <a href="#features">Features</a>
+            <a href="#impact">Impact</a>
+            <a href="#about">About</a>
+        </div>
+        <div class="nav-actions">
+            <a href="login.html" class="btn btn-outline">Login</a>
+            <a href="register.html" class="btn btn-primary">Register</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Reducing Food Waste,<br>One Plate at a Time</h1>
+            <p>SharePlate connects food donors with NGOs and volunteers to ensure surplus food reaches those who need it most.</p>
+            <div class="hero-buttons">
+                <a href="register.html?role=donor" class="btn btn-primary btn-lg">Donate Food</a>
+                <a href="register.html?role=ngo" class="btn btn-secondary btn-lg">Register Your NGO</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="section">
+        <div class="section-header">
+            <h2>How It Works</h2>
+            <p>A simple 4-step process to make a difference</p>
+        </div>
+        <div class="how-it-works">
+            <div class="step">
+                <div class="step-icon"><i data-lucide="upload"></i></div>
+                <h3>1. Donor Lists Food</h3>
+                <p>Restaurants and cafes publish surplus food with pickup details</p>
+            </div>
+            <div class="step">
+                <div class="step-icon"><i data-lucide="clipboard-list"></i></div>
+                <h3>2. NGO Requests</h3>
+                <p>Registered NGOs browse and request available donations</p>
+            </div>
+            <div class="step">
+                <div class="step-icon"><i data-lucide="truck"></i></div>
+                <h3>3. Volunteer Picks Up</h3>
+                <p>Assigned volunteers collect food from the donor location</p>
+            </div>
+            <div class="step">
+                <div class="step-icon"><i data-lucide="heart"></i></div>
+                <h3>4. Food Delivered</h3>
+                <p>Surplus food reaches communities and individuals in need</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features-bg">
+        <div class="section">
+            <div class="section-header">
+                <h2>Platform Features</h2>
+                <p>Designed for efficiency, safety, and transparency</p>
+            </div>
+            <div class="features">
+                <div class="feature-card">
+                    <div class="feature-icon"><i data-lucide="map-pin"></i></div>
+                    <h3>Real-time Tracking</h3>
+                    <p>Track donation status from listing to delivery</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i data-lucide="sparkles"></i></div>
+                    <h3>Smart Matching</h3>
+                    <p>Match surplus food with suitable NGO requirements</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i data-lucide="shield-check"></i></div>
+                    <h3>Verified NGOs</h3>
+                    <p>Admin-approved NGO registration process</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i data-lucide="users"></i></div>
+                    <h3>Volunteer Network</h3>
+                    <p>Dedicated volunteers for efficient food collection</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i data-lucide="bar-chart-3"></i></div>
+                    <h3>Impact Analytics</h3>
+                    <p>Dashboard with real-time donation statistics</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i data-lucide="thermometer"></i></div>
+                    <h3>Safe Handling</h3>
+                    <p>Storage requirements and safety deadlines</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Impact Stats Section -->
+    <section id="impact" class="impact-bg">
+        <div class="section-header">
+            <h2>Our Impact So Far</h2>
+            <p>Sample demonstration data</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" data-target="1520">0</div>
+                <div class="stat-label">Total Donations</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="8500">0</div>
+                <div class="stat-label">Meals Distributed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="45">0</div>
+                <div class="stat-label">Active NGOs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="120">0</div>
+                <div class="stat-label">Volunteers</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Social Impact -->
+    <section id="about" class="section">
+        <div class="social-impact">
+            <h2>Join the Movement</h2>
+            <br>
+            <p>Every day, tons of perfectly good food goes to waste while millions go hungry. SharePlate bridges this gap by creating a seamless, transparent platform that connects excess food with those who need it most. Together, we can build a zero-waste, zero-hunger future.</p>
+            <br>
+            <a href="register.html" class="btn btn-primary btn-lg">Get Started Today</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <a href="#" class="logo" style="margin-bottom: 20px;">
+                    <i data-lucide="leaf"></i> SharePlate
+                </a>
+                <p>A digital platform dedicated to reducing food waste and hunger by connecting donors, NGOs, and volunteers.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul class="footer-links">
+                    <li><a href="#how-it-works">How It Works</a></li>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#impact">Impact</a></li>
+                    <li><a href="#about">About Us</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Platform</h4>
+                <ul class="footer-links">
+                    <li><a href="login.html">Login</a></li>
+                    <li><a href="register.html?role=donor">Donate Food</a></li>
+                    <li><a href="register.html?role=ngo">Register NGO</a></li>
+                    <li><a href="register.html?role=volunteer">Volunteer</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Connect</h4>
+                <ul class="footer-links">
+                    <li><a href="#">Contact Us</a></li>
+                    <li><a href="#">Support</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Service</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            SharePlate — DBMS Course Project | Built with Java, MySQL & JDBC
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
+        });
+
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Animated counters
+        const animateCounters = () => {
+            const counters = document.querySelectorAll('.stat-number');
+            counters.forEach(counter => {
+                const target = +counter.getAttribute('data-target');
+                const duration = 2000; // ms
+                const increment = target / (duration / 16); // 60fps
+                
+                let current = 0;
+                const updateCounter = () => {
+                    current += increment;
+                    if (current < target) {
+                        counter.innerText = Math.ceil(current);
+                        requestAnimationFrame(updateCounter);
+                    } else {
+                        counter.innerText = target;
+                    }
+                };
+                updateCounter();
+            });
+        };
+
+        // Fetch stats from API (fallback to target attributes if API fails)
+        const fetchStats = async () => {
+            try {
+                const response = await fetch('/shareplate/api/dashboard/stats');
+                if (response.ok) {
+                    const data = await response.json();
+                    if(data.totalDonations) document.querySelectorAll('.stat-number')[0].setAttribute('data-target', data.totalDonations);
+                    if(data.mealsDistributed) document.querySelectorAll('.stat-number')[1].setAttribute('data-target', data.mealsDistributed);
+                    if(data.activeNgos) document.querySelectorAll('.stat-number')[2].setAttribute('data-target', data.activeNgos);
+                    if(data.volunteers) document.querySelectorAll('.stat-number')[3].setAttribute('data-target', data.volunteers);
+                }
+            } catch (error) {
+                console.log('Failed to fetch real stats, using demo data', error);
+            } finally {
+                // Use Intersection Observer to trigger animation when stats are visible
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting) {
+                        animateCounters();
+                        observer.disconnect();
+                    }
+                });
+                observer.observe(document.querySelector('.stats-grid'));
+            }
+        };
+
+        fetchStats();
+    </script>
+</body>
+</html>

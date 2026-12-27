@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — SharePlate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .stat-card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .stat-icon-primary { background: #e0e7ff; color: #4f46e5; }
+        .stat-icon-success { background: #dcfce7; color: #16a34a; }
+        .stat-icon-warning { background: #fef08a; color: #ca8a04; }
+        .stat-icon-info { background: #e0f2fe; color: #0284c7; }
+        
+        .stat-card-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #111827;
+        }
+        .stat-card-label {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        @media (min-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #111827;
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background: #f9fafb;
+            font-weight: 500;
+            color: #4b5563;
+        }
+        
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            text-decoration: none;
+            margin-bottom: 0.5rem;
+            width: 100%;
+            justify-content: center;
+        }
+        .action-btn:hover {
+            background: #4338ca;
+        }
+        .action-btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+        .action-btn-secondary:hover {
+            background: #e5e7eb;
+        }
+        
+        .css-bar-chart {
+            margin-top: 1rem;
+        }
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .bar-label {
+            width: 100px;
+            font-size: 0.875rem;
+            color: #374151;
+        }
+        .bar-container {
+            flex: 1;
+            background: #f3f4f6;
+            border-radius: 4px;
+            height: 12px;
+            margin-left: 1rem;
+            margin-right: 1rem;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            background: #4f46e5;
+            border-radius: 4px;
+        }
+        .bar-value {
+            font-size: 0.875rem;
+            color: #374151;
+            width: 30px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="main-content">
+            <header class="topbar" id="topbar"></header>
+            <div class="content-area">
+                <div class="page-header">
+                    <div>
+                        <h1 id="dashboardTitle">Dashboard</h1>
+                        <p class="page-subtitle" id="dashboardSubtitle">Welcome back</p>
+                    </div>
+                </div>
+                <!-- Stats Cards -->
+                <div class="stats-grid" id="statsGrid"></div>
+                
+                <!-- Dashboard Content -->
+                <div class="dashboard-grid" id="dashboardContent"></div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="js/mock-backend.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+    (async function() {
+        const user = await SharePlate.initPage();
+        if (!user) return;
+        
+        document.getElementById('dashboardTitle').textContent = 
+            `${user.role === 'ADMIN' ? 'Admin ' : ''}Dashboard`;
+        document.getElementById('dashboardSubtitle').textContent = 
+            `Welcome back, ${user.fullName}`;
+        
+        try {
+            // Fetch stats from API
+            const stats = await SharePlate.get('/api/dashboard/stats');
+            
+            // Render based on role
+            switch(user.role) {
+                case 'ADMIN': renderAdminDashboard(stats, user); break;
+                case 'DONOR': renderDonorDashboard(stats, user); break;
+                case 'NGO': renderNgoDashboard(stats, user); break;
+                case 'VOLUNTEER': renderVolunteerDashboard(stats, user); break;
+            }
+            
+            lucide.createIcons();
+        } catch (e) {
+            console.error('Failed to load dashboard data', e);
+            SharePlate.showToast('Error loading dashboard data', 'error');
+        }
+    })();
+
+    function statCard(label, value, icon, color) {
+        return `
+            <div class="stat-card">
+                <div class="stat-card-icon stat-icon-${color}">
+                    <i data-lucide="${icon}"></i>
+                </div>
+                <div class="stat-card-info">
+                    <div class="stat-card-value">${value || 0}</div>
+                    <div class="stat-card-label">${label}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    async function renderAdminDashboard(stats, user) {
+        const statsGrid = document.getElementById('statsGrid');
+        statsGrid.innerHTML = `
+            ${statCard('Total Donors', stats.totalDonors, 'users', 'primary')}
+            ${statCard('Approved NGOs', stats.approvedNgos, 'building-2', 'info')}
+            ${statCard('Available Donations', stats.availableDonations, 'package', 'success')}
+            ${statCard('Pending Requests', stats.pendingRequests, 'clipboard-list', 'warning')}
+            ${statCard('Active Deliveries', stats.activeDeliveries, 'truck', 'info')}
+            ${statCard('Completed Deliveries', stats.completedDeliveries, 'check-circle', 'success')}
+        `;
+        
+        let activitiesHtml = '<tr><td colspan="3">No recent activities</td></tr>';
+        if (stats.recentActivities && stats.recentActivities.length > 0) {
+            activitiesHtml = stats.recentActivities.map(a => `
+                <tr>
+                    <td>${new Date(a.createdAt).toLocaleString()}</td>
+                    <td>${SharePlate.escapeHtml(a.userName || 'System')}</td>
+                    <td>${SharePlate.escapeHtml(a.description)}</td>
+                </tr>
+            `).join('');
+        }
+
+        const maxCat = stats.categories ? Math.max(...stats.categories.map(c => c.count)) : 0;
+        let categoriesHtml = 'No category data';
+        if (stats.categories && stats.categories.length > 0) {
+            categoriesHtml = `<div class="css-bar-chart">` + stats.categories.map(c => {
+                const pct = maxCat > 0 ? (c.count / maxCat) * 100 : 0;
+                return `
+                <div class="bar-row">
+                    <div class="bar-label">${SharePlate.escapeHtml(c.name)}</div>
+                    <div class="bar-container"><div class="bar-fill" style="width: ${pct}%"></div></div>
+                    <div class="bar-value">${c.count}</div>
+                </div>`;
+            }).join('') + `</div>`;
+        }
+
+        const maxStatus = stats.deliveryStatuses ? Math.max(...stats.deliveryStatuses.map(s => s.count)) : 0;
+        let statusesHtml = 'No delivery data';
+        if (stats.deliveryStatuses && stats.deliveryStatuses.length > 0) {
+            statusesHtml = `<div class="css-bar-chart">` + stats.deliveryStatuses.map(s => {
+                const pct = maxStatus > 0 ? (s.count / maxStatus) * 100 : 0;
+                let color = '#4f46e5';
+                if(s.status === 'COMPLETED') color = '#16a34a';
+                if(s.status === 'PENDING') color = '#ca8a04';
+                return `
+                <div class="bar-row">
+                    <div class="bar-label">${SharePlate.escapeHtml(s.status)}</div>
+                    <div class="bar-container"><div class="bar-fill" style="width: ${pct}%; background: ${color}"></div></div>
+                    <div class="bar-value">${s.count}</div>
+                </div>`;
+            }).join('') + `</div>`;
+        }
+        
+        document.getElementById('dashboardContent').innerHTML = `
+            <div class="card">
+                <h3 class="card-title">Recent Activity</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>User</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>${activitiesHtml}</tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title">Quick Actions</h3>
+                <a href="ngos.html" class="action-btn"><i data-lucide="building-2"></i> Manage NGOs</a>
+                <a href="donations.html" class="action-btn action-btn-secondary"><i data-lucide="package"></i> View Donations</a>
+                <a href="deliveries.html" class="action-btn action-btn-secondary"><i data-lucide="truck"></i> Assign Delivery</a>
+                
+                <h3 class="card-title" style="margin-top: 2rem;">Donations by Category</h3>
+                ${categoriesHtml}
+                
+                <h3 class="card-title" style="margin-top: 2rem;">Delivery Status</h3>
+                ${statusesHtml}
+            </div>
+        `;
+    }
+
+    async function renderDonorDashboard(stats, user) {
+        const statsGrid = document.getElementById('statsGrid');
+        statsGrid.innerHTML = `
+            ${statCard('My Donations', stats.totalDonations, 'package', 'primary')}
+            ${statCard('Active Donations', stats.activeDonations, 'check-circle', 'success')}
+            ${statCard('Requests Received', stats.requestsReceived, 'clipboard-list', 'warning')}
+            ${statCard('Total Quantity (kg)', stats.totalQuantityListed, 'scale', 'info')}
+        `;
+        
+        let donationsHtml = '<tr><td colspan="4">No recent donations</td></tr>';
+        if (stats.recentDonations && stats.recentDonations.length > 0) {
+            donationsHtml = stats.recentDonations.map(d => `
+                <tr>
+                    <td>${SharePlate.escapeHtml(d.title)}</td>
+                    <td>${d.quantity} ${SharePlate.escapeHtml(d.unit || '')}</td>
+                    <td><span class="badge badge-${d.status.toLowerCase()}">${d.status}</span></td>
+                    <td>${new Date(d.createdAt).toLocaleDateString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('dashboardContent').innerHTML = `
+            <div class="card">
+                <h3 class="card-title">Recent Donations</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>${donationsHtml}</tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title">Quick Actions</h3>
+                <a href="donations-create.html" class="action-btn"><i data-lucide="plus-circle"></i> Create New Donation</a>
+                <a href="donations.html" class="action-btn action-btn-secondary"><i data-lucide="list"></i> View All My Donations</a>
+            </div>
+        `;
+    }
+
+    async function renderNgoDashboard(stats, user) {
+        const statsGrid = document.getElementById('statsGrid');
+        statsGrid.innerHTML = `
+            ${statCard('My Requests', stats.totalRequests, 'clipboard-list', 'primary')}
+            ${statCard('Pending Requests', stats.pendingRequests, 'clock', 'warning')}
+            ${statCard('Fulfilled Requests', stats.fulfilledRequests, 'check-circle', 'success')}
+            ${statCard('Available Donations', stats.availableDonationsToBrowse, 'package', 'info')}
+        `;
+        
+        let requestsHtml = '<tr><td colspan="4">No recent requests</td></tr>';
+        if (stats.recentRequests && stats.recentRequests.length > 0) {
+            requestsHtml = stats.recentRequests.map(r => `
+                <tr>
+                    <td>Req #${r.id}</td>
+                    <td>${SharePlate.escapeHtml(r.donationTitle)}</td>
+                    <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
+                    <td>${new Date(r.createdAt).toLocaleDateString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('dashboardContent').innerHTML = `
+            <div class="card">
+                <h3 class="card-title">Recent Requests</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Donation Item</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>${requestsHtml}</tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title">Quick Actions</h3>
+                <a href="donations.html" class="action-btn"><i data-lucide="search"></i> Browse Donations</a>
+                <a href="requests.html" class="action-btn action-btn-secondary"><i data-lucide="list"></i> My Requests</a>
+            </div>
+        `;
+    }
+
+    async function renderVolunteerDashboard(stats, user) {
+        const statsGrid = document.getElementById('statsGrid');
+        statsGrid.innerHTML = `
+            ${statCard('Assigned Tasks', stats.assignedTasks, 'clipboard-list', 'primary')}
+            ${statCard('Completed Deliveries', stats.completedDeliveries, 'check-circle', 'success')}
+            ${statCard('Availability Status', stats.availabilityStatus || 'Unknown', 'toggle-left', stats.availabilityStatus === 'AVAILABLE' ? 'success' : 'warning')}
+        `;
+        
+        let deliveriesHtml = '<tr><td colspan="4">No upcoming or active deliveries</td></tr>';
+        if (stats.activeDeliveriesList && stats.activeDeliveriesList.length > 0) {
+            deliveriesHtml = stats.activeDeliveriesList.map(d => `
+                <tr>
+                    <td>Del #${d.id}</td>
+                    <td>${SharePlate.escapeHtml(d.pickupAddress)}</td>
+                    <td>${SharePlate.escapeHtml(d.dropoffAddress)}</td>
+                    <td><span class="badge badge-${d.status.toLowerCase()}">${d.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('dashboardContent').innerHTML = `
+            <div class="card">
+                <h3 class="card-title">Upcoming/Active Deliveries</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Pickup</th>
+                                <th>Dropoff</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${deliveriesHtml}</tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title">Quick Actions</h3>
+                <button onclick="toggleAvailability()" class="action-btn" id="toggleAvailBtn">
+                    <i data-lucide="toggle-right"></i> Toggle Availability
+                </button>
+                <a href="deliveries.html" class="action-btn action-btn-secondary" style="margin-top: 0.5rem;"><i data-lucide="list"></i> My Deliveries</a>
+            </div>
+        `;
+    }
+
+    async function toggleAvailability() {
+        try {
+            const res = await SharePlate.put('/api/auth/profile/availability', {});
+            SharePlate.showToast('Availability updated successfully', 'success');
+            setTimeout(() => location.reload(), 1000);
+        } catch (e) {
+            SharePlate.showToast('Failed to update availability', 'error');
+        }
+    }
+    </script>
+</body>
+</html>

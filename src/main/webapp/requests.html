@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharePlate - Requests</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .modal { display: none; }
+        .modal.active { display: flex; }
+        .toast { transition: opacity 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans leading-normal tracking-normal flex">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-green-800 h-screen fixed shadow-lg z-20 hidden md:block">
+        <div class="p-6 text-white text-2xl font-bold border-b border-green-700 flex items-center">
+            <i class="fas fa-leaf mr-2"></i> SharePlate
+        </div>
+        <nav class="mt-6">
+            <a href="dashboard.html" class="block px-6 py-3 text-green-100 hover:bg-green-700 hover:text-white transition"><i class="fas fa-tachometer-alt mr-3 w-5"></i> Dashboard</a>
+            <a href="donations.html" class="block px-6 py-3 text-green-100 hover:bg-green-700 hover:text-white transition"><i class="fas fa-box-open mr-3 w-5"></i> Donations</a>
+            <a href="requests.html" class="block px-6 py-3 bg-green-900 text-white border-l-4 border-green-500"><i class="fas fa-hand-holding-heart mr-3 w-5"></i> Requests</a>
+            <a href="deliveries.html" class="block px-6 py-3 text-green-100 hover:bg-green-700 hover:text-white transition"><i class="fas fa-truck mr-3 w-5"></i> Deliveries</a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 md:ml-64 flex flex-col min-h-screen">
+        <!-- Topbar -->
+        <header class="bg-white shadow p-4 flex justify-between items-center z-10 sticky top-0">
+            <div class="flex items-center">
+                <button class="md:hidden text-gray-600 focus:outline-none mr-4">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <h2 class="text-xl font-semibold text-gray-800" id="pageTitle">Requests</h2>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-gray-600" id="userRoleBadge">Role</span>
+                <button id="logoutBtn" class="text-red-600 hover:text-red-800 font-semibold"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="flex-1 p-6">
+            
+            <!-- Filter Bar & Actions -->
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 space-y-4 md:space-y-0">
+                <div class="flex space-x-4 w-full md:w-auto">
+                    <select id="statusFilter" class="border rounded px-4 py-2 text-gray-700 focus:outline-none focus:border-green-500 bg-white">
+                        <option value="">All Statuses</option>
+                        <option value="PENDING">PENDING</option>
+                        <option value="APPROVED">APPROVED</option>
+                        <option value="REJECTED">REJECTED</option>
+                        <option value="CANCELLED">CANCELLED</option>
+                        <option value="FULFILLED">FULFILLED</option>
+                    </select>
+                    <div class="relative w-full md:w-64">
+                        <input type="text" id="searchInput" placeholder="Search..." class="border rounded w-full pl-10 pr-4 py-2 focus:outline-none focus:border-green-500">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+                <div id="actionButtons" class="w-full md:w-auto flex justify-end">
+                    <!-- Buttons injected by JS depending on role -->
+                </div>
+            </div>
+
+            <!-- Table Card -->
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full leading-normal">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-600 text-sm leading-normal">
+                                <th class="py-3 px-6 text-left w-20">ID</th>
+                                <th class="py-3 px-6 text-left">Donation</th>
+                                <th class="py-3 px-6 text-left">NGO</th>
+                                <th class="py-3 px-6 text-center">Quantity</th>
+                                <th class="py-3 px-6 text-center">Date</th>
+                                <th class="py-3 px-6 text-center">Status</th>
+                                <th class="py-3 px-6 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTableBody" class="text-gray-600 text-sm font-light">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="px-6 py-4 border-t flex items-center justify-between">
+                    <span class="text-sm text-gray-600" id="paginationInfo">Showing 0 to 0 of 0 entries</span>
+                    <div class="flex space-x-2">
+                        <button id="prevBtn" class="px-3 py-1 border rounded text-gray-600 hover:bg-gray-100 disabled:opacity-50">Prev</button>
+                        <button id="nextBtn" class="px-3 py-1 border rounded text-gray-600 hover:bg-gray-100 disabled:opacity-50">Next</button>
+                    </div>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- View Request Modal -->
+    <div id="viewModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-2xl mx-auto shadow-xl flex flex-col max-h-screen">
+            <div class="px-6 py-4 border-b flex justify-between items-center sticky top-0 bg-white">
+                <h3 class="text-lg font-semibold text-gray-800">Request Details</h3>
+                <button class="text-gray-500 hover:text-gray-800 close-modal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="px-6 py-4 overflow-y-auto" id="viewModalContent">
+                <!-- Content injected by JS -->
+            </div>
+            <div class="px-6 py-4 border-t flex justify-end bg-gray-50">
+                <button class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 close-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirmModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-md mx-auto shadow-xl">
+            <div class="px-6 py-4 border-b">
+                <h3 class="text-lg font-semibold text-gray-800" id="confirmTitle">Confirm Action</h3>
+            </div>
+            <div class="px-6 py-4">
+                <p class="text-gray-600" id="confirmMessage">Are you sure?</p>
+            </div>
+            <div class="px-6 py-4 border-t flex justify-end space-x-3 bg-gray-50">
+                <button class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 close-modal">Cancel</button>
+                <button id="confirmBtn" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Request Modal -->
+    <div id="editModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-md mx-auto shadow-xl">
+            <div class="px-6 py-4 border-b">
+                <h3 class="text-lg font-semibold text-gray-800">Edit Request Quantity</h3>
+            </div>
+            <div class="px-6 py-4">
+                <input type="hidden" id="editRequestId">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Requested Quantity</label>
+                    <input type="number" id="editQuantity" class="border rounded w-full py-2 px-3 focus:outline-none focus:border-green-500" min="1">
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t flex justify-end space-x-3 bg-gray-50">
+                <button class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 close-modal">Cancel</button>
+                <button id="saveEditBtn" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2"></div>
+
+    <!-- Scripts -->
+    <script>
+        // --- State ---
+        let currentRole = localStorage.getItem('role') || 'ADMIN'; // Default fallback
+        let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        let requests = [];
+        let currentPage = 1;
+        const pageSize = 10;
+        let totalItems = 0;
+        let actionCallback = null;
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initUI();
+            setupEventListeners();
+            fetchRequests();
+        });
+
+        function initUI() {
+            const roleBadge = document.getElementById('userRoleBadge');
+            roleBadge.textContent = currentRole;
+            roleBadge.className = `px-3 py-1 rounded-full text-xs font-semibold ${getRoleBadgeClass(currentRole)}`;
+
+            const title = document.getElementById('pageTitle');
+            const actionButtons = document.getElementById('actionButtons');
+            
+            if (currentRole === 'NGO') {
+                title.textContent = 'My Requests';
+                actionButtons.innerHTML = `<a href="donations.html" class="px-4 py-2 bg-green-600 text-white rounded shadow hover:bg-green-700 transition"><i class="fas fa-plus mr-2"></i>New Request</a>`;
+            } else if (currentRole === 'DONOR') {
+                title.textContent = 'Requests for My Donations';
+            } else {
+                title.textContent = 'All Requests';
+            }
+        }
+
+        function getRoleBadgeClass(role) {
+            switch(role) {
+                case 'ADMIN': return 'bg-red-100 text-red-800';
+                case 'DONOR': return 'bg-blue-100 text-blue-800';
+                case 'NGO': return 'bg-purple-100 text-purple-800';
+                case 'VOLUNTEER': return 'bg-yellow-100 text-yellow-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getStatusBadgeClass(status) {
+            switch(status) {
+                case 'PENDING': return 'bg-yellow-100 text-yellow-800';
+                case 'APPROVED': return 'bg-blue-100 text-blue-800';
+                case 'REJECTED': return 'bg-red-100 text-red-800';
+                case 'CANCELLED': return 'bg-gray-200 text-gray-800';
+                case 'FULFILLED': return 'bg-green-100 text-green-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('statusFilter').addEventListener('change', () => { currentPage = 1; fetchRequests(); });
+            
+            let debounceTimer;
+            document.getElementById('searchInput').addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => { currentPage = 1; fetchRequests(); }, 300);
+            });
+
+            document.getElementById('prevBtn').addEventListener('click', () => { if(currentPage > 1) { currentPage--; fetchRequests(); } });
+            document.getElementById('nextBtn').addEventListener('click', () => { if(currentPage * pageSize < totalItems) { currentPage++; fetchRequests(); } });
+
+            document.querySelectorAll('.close-modal').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.target.closest('.modal').classList.remove('active');
+                });
+            });
+
+            document.getElementById('confirmBtn').addEventListener('click', () => {
+                if(actionCallback) actionCallback();
+                document.getElementById('confirmModal').classList.remove('active');
+            });
+
+            document.getElementById('saveEditBtn').addEventListener('click', saveEdit);
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            });
+        }
+
+        // --- API Calls ---
+        async function fetchRequests() {
+            const status = document.getElementById('statusFilter').value;
+            const search = document.getElementById('searchInput').value;
+            
+            // Mock API Endpoint - replace with real endpoint logic based on role
+            // e.g., /api/requests?status=...&page=...
+            // If NGO: /api/requests/ngo/{id}
+            // If DONOR: /api/requests/donor/{id}
+            try {
+                // MOCK DATA GENERATOR FOR DEMO PURPOSES
+                const data = generateMockData(status, search);
+                requests = data.items;
+                totalItems = data.total;
+                renderTable();
+            } catch (err) {
+                showToast('Error fetching requests', 'error');
+            }
+        }
+
+        async function approveRequest(id) {
+            try {
+                // await fetch('/api/requests/'+id+'/approve', { method: 'PUT' });
+                showToast('Request Approved Successfully', 'success');
+                fetchRequests();
+            } catch (e) { showToast('Error approving', 'error'); }
+        }
+
+        async function rejectRequest(id) {
+            try {
+                // await fetch('/api/requests/'+id+'/reject', { method: 'PUT' });
+                showToast('Request Rejected', 'success');
+                fetchRequests();
+            } catch (e) { showToast('Error rejecting', 'error'); }
+        }
+
+        async function cancelRequest(id) {
+            try {
+                // await fetch('/api/requests/'+id+'/cancel', { method: 'PUT' });
+                showToast('Request Cancelled', 'success');
+                fetchRequests();
+            } catch (e) { showToast('Error cancelling', 'error'); }
+        }
+
+        async function saveEdit() {
+            const id = document.getElementById('editRequestId').value;
+            const qty = document.getElementById('editQuantity').value;
+            if(!qty || qty < 1) return showToast('Invalid quantity', 'error');
+            try {
+                // await fetch('/api/requests/'+id, { method: 'PUT', body: JSON.stringify({quantity: qty}) });
+                showToast('Request Updated', 'success');
+                document.getElementById('editModal').classList.remove('active');
+                fetchRequests();
+            } catch(e) { showToast('Error updating', 'error'); }
+        }
+
+        // --- Render ---
+        function renderTable() {
+            const tbody = document.getElementById('requestsTableBody');
+            tbody.innerHTML = '';
+            
+            if (requests.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-gray-500">No requests found.</td></tr>`;
+            }
+
+            requests.forEach(req => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-200 hover:bg-gray-50';
+                
+                let actionsHtml = `<button onclick="viewRequest(${req.id})" class="text-blue-500 hover:text-blue-700 mx-1" title="View"><i class="fas fa-eye"></i></button>`;
+                
+                if (currentRole === 'ADMIN' && req.status === 'PENDING') {
+                    actionsHtml += `<button onclick="confirmApprove(${req.id})" class="text-green-500 hover:text-green-700 mx-1" title="Approve"><i class="fas fa-check"></i></button>
+                                    <button onclick="confirmReject(${req.id})" class="text-red-500 hover:text-red-700 mx-1" title="Reject"><i class="fas fa-times"></i></button>`;
+                } else if (currentRole === 'NGO' && req.status === 'PENDING') {
+                    actionsHtml += `<button onclick="openEdit(${req.id}, ${req.quantity})" class="text-yellow-500 hover:text-yellow-700 mx-1" title="Edit"><i class="fas fa-edit"></i></button>
+                                    <button onclick="confirmCancel(${req.id})" class="text-red-500 hover:text-red-700 mx-1" title="Cancel"><i class="fas fa-ban"></i></button>`;
+                }
+
+                tr.innerHTML = `
+                    <td class="py-3 px-6 text-left whitespace-nowrap"><span class="font-medium">#${req.id}</span></td>
+                    <td class="py-3 px-6 text-left">
+                        <div class="flex items-center">
+                            <span class="font-medium">${req.donationName}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-6 text-left">${req.ngoName}</td>
+                    <td class="py-3 px-6 text-center">${req.quantity}</td>
+                    <td class="py-3 px-6 text-center">${new Date(req.createdAt).toLocaleDateString()}</td>
+                    <td class="py-3 px-6 text-center">
+                        <span class="py-1 px-3 rounded-full text-xs ${getStatusBadgeClass(req.status)}">${req.status}</span>
+                    </td>
+                    <td class="py-3 px-6 text-center">
+                        <div class="flex item-center justify-center">
+                            ${actionsHtml}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Update pagination
+            document.getElementById('paginationInfo').textContent = `Showing ${(currentPage-1)*pageSize + (totalItems ? 1 : 0)} to ${Math.min(currentPage*pageSize, totalItems)} of ${totalItems} entries`;
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage * pageSize >= totalItems;
+        }
+
+        function viewRequest(id) {
+            const req = requests.find(r => r.id === id);
+            if(!req) return;
+            
+            const content = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <h4 class="font-bold text-gray-700 border-b pb-2 mb-2">Request Info</h4>
+                        <p class="mb-1"><span class="text-gray-600 font-medium">Status:</span> <span class="px-2 py-1 text-xs rounded-full ${getStatusBadgeClass(req.status)}">${req.status}</span></p>
+                        <p class="mb-1"><span class="text-gray-600 font-medium">Quantity Requested:</span> ${req.quantity}</p>
+                        <p class="mb-1"><span class="text-gray-600 font-medium">Date:</span> ${new Date(req.createdAt).toLocaleString()}</p>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-gray-700 border-b pb-2 mb-2">Donation Details</h4>
+                        <p class="mb-1"><span class="text-gray-600 font-medium">Item:</span> ${req.donationName}</p>
+                        <p class="mb-1"><span class="text-gray-600 font-medium">Donor:</span> ${req.donorName}</p>
+                    </div>
+                    <div class="col-span-1 md:col-span-2 mt-4">
+                        <h4 class="font-bold text-gray-700 border-b pb-2 mb-2">NGO Info</h4>
+                        <p class="mb-1"><span class="text-gray-600 font-medium">Name:</span> ${req.ngoName}</p>
+                        <p class="mb-1"><span class="text-gray-600 font-medium">Contact:</span> ${req.ngoContact || 'N/A'}</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('viewModalContent').innerHTML = content;
+            document.getElementById('viewModal').classList.add('active');
+        }
+
+        function confirmApprove(id) {
+            document.getElementById('confirmTitle').textContent = 'Approve Request';
+            document.getElementById('confirmMessage').textContent = 'Are you sure you want to approve this request? The status will change to APPROVED.';
+            actionCallback = () => approveRequest(id);
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function confirmReject(id) {
+            document.getElementById('confirmTitle').textContent = 'Reject Request';
+            document.getElementById('confirmMessage').textContent = 'Are you sure you want to reject this request?';
+            actionCallback = () => rejectRequest(id);
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function confirmCancel(id) {
+            document.getElementById('confirmTitle').textContent = 'Cancel Request';
+            document.getElementById('confirmMessage').textContent = 'Are you sure you want to cancel this request? This action cannot be undone.';
+            actionCallback = () => cancelRequest(id);
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function openEdit(id, currentQty) {
+            document.getElementById('editRequestId').value = id;
+            document.getElementById('editQuantity').value = currentQty;
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            toast.className = `${colors[type] || colors.info} text-white px-6 py-3 rounded shadow-lg flex items-center toast opacity-0`;
+            toast.innerHTML = `<span>${message}</span><button class="ml-4 focus:outline-none" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- Mock Data ---
+        function generateMockData(status, search) {
+            let data = [];
+            const statuses = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'FULFILLED'];
+            for(let i=1; i<=25; i++) {
+                data.push({
+                    id: i,
+                    donationName: 'Donation Item ' + i,
+                    donorName: 'Donor User',
+                    ngoName: 'NGO Org ' + (i%5 + 1),
+                    quantity: Math.floor(Math.random() * 50) + 1,
+                    status: statuses[i % 5],
+                    createdAt: new Date(Date.now() - i * 86400000).toISOString()
+                });
+            }
+
+            if(status) data = data.filter(d => d.status === status);
+            if(search) data = data.filter(d => d.donationName.toLowerCase().includes(search.toLowerCase()) || d.ngoName.toLowerCase().includes(search.toLowerCase()));
+
+            const start = (currentPage - 1) * pageSize;
+            const items = data.slice(start, start + pageSize);
+            
+            return { items, total: data.length };
+        }
+    </script>
+</body>
+</html>

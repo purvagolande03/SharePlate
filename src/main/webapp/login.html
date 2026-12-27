@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SharePlate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        body {
+            background-color: var(--gray-50);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: var(--spacing-md);
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: var(--spacing-2xl);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .auth-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--emerald-600);
+            text-decoration: none;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .auth-header h1 {
+            font-size: 1.5rem;
+            color: var(--gray-900);
+        }
+        
+        .auth-header p {
+            color: var(--gray-500);
+            margin-top: var(--spacing-xs);
+        }
+
+        .form-group {
+            margin-bottom: var(--spacing-md);
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: var(--spacing-xs);
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .input-with-icon {
+            position: relative;
+        }
+
+        .input-with-icon i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray-400);
+            width: 20px;
+            height: 20px;
+        }
+
+        .input-with-icon input {
+            width: 100%;
+            padding: 10px 12px 10px 40px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        
+        .input-with-icon input:focus {
+            outline: none;
+            border-color: var(--emerald-500);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--gray-400);
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-lg);
+            font-size: 0.9rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: var(--gray-600);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+        }
+        
+        .btn-submit:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: var(--spacing-lg);
+            color: var(--gray-600);
+        }
+
+        .auth-footer a {
+            color: var(--emerald-600);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 12px;
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        /* Demo Credentials */
+        .demo-credentials {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: var(--spacing-lg);
+            border: 1px dashed var(--gray-300);
+        }
+        
+        .demo-credentials h3 {
+            font-size: 1rem;
+            color: var(--gray-700);
+            margin-bottom: var(--spacing-md);
+            text-align: center;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-sm);
+        }
+
+        .demo-card {
+            background: var(--gray-50);
+            padding: var(--spacing-sm);
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .demo-card:hover {
+            border-color: var(--emerald-400);
+            background: var(--emerald-50);
+        }
+
+        .demo-card strong {
+            display: block;
+            color: var(--gray-800);
+            margin-bottom: 2px;
+        }
+        
+        .demo-card span {
+            color: var(--gray-500);
+        }
+        
+        .demo-card.admin { border-left: 3px solid var(--gray-800); }
+        .demo-card.donor { border-left: 3px solid #3b82f6; }
+        .demo-card.ngo { border-left: 3px solid #f59e0b; }
+        .demo-card.volunteer { border-left: 3px solid #10b981; }
+
+    </style>
+</head>
+<body>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <a href="index.html" class="auth-logo">
+                    <i data-lucide="leaf"></i>
+                    SharePlate
+                </a>
+                <h1>Welcome Back</h1>
+                <p>Sign in to your account</p>
+            </div>
+
+            <div id="errorMessage" class="error-message"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="mail"></i>
+                        <input type="email" id="email" name="email" required placeholder="name@example.com">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="lock"></i>
+                        <input type="password" id="password" name="password" required placeholder="••••••••">
+                        <button type="button" class="toggle-password" id="togglePassword" aria-label="Toggle password visibility">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="remember">
+                        Remember me
+                    </label>
+                    <a href="#" style="color: var(--emerald-600); text-decoration: none;">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-submit" id="submitBtn">Sign In</button>
+            </form>
+
+            <div class="auth-footer">
+                Don't have an account? <a href="register.html">Register</a>
+            </div>
+        </div>
+
+        <div class="demo-credentials">
+            <h3>Demo Credentials (Click to autofill)</h3>
+            <div class="demo-grid">
+                <div class="demo-card admin" onclick="autofill('admin@shareplate.com', 'password123')">
+                    <strong>Admin</strong>
+                    <span>admin@shareplate.com</span>
+                </div>
+                <div class="demo-card donor" onclick="autofill('priya.sharma@gmail.com', 'password123')">
+                    <strong>Donor</strong>
+                    <span>priya.sharma@gmail.com</span>
+                </div>
+                <div class="demo-card ngo" onclick="autofill('ravi.patil@feedindia.org', 'password123')">
+                    <strong>NGO</strong>
+                    <span>ravi.patil@feedindia.org</span>
+                </div>
+                <div class="demo-card volunteer" onclick="autofill('siddharth.p@gmail.com', 'password123')">
+                    <strong>Volunteer</strong>
+                    <span>siddharth.p@gmail.com</span>
+                </div>
+            </div>
+            <p style="text-align: center; margin-top: 10px; font-size: 0.8rem; color: var(--gray-500);">All passwords are: password123</p>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const form = document.getElementById('loginForm');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const toggleBtn = document.getElementById('togglePassword');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // Toggle password visibility
+        toggleBtn.addEventListener('click', () => {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            
+            // Re-render icon
+            toggleBtn.innerHTML = '';
+            const icon = document.createElement('i');
+            icon.setAttribute('data-lucide', type === 'password' ? 'eye' : 'eye-off');
+            toggleBtn.appendChild(icon);
+            lucide.createIcons();
+        });
+
+        // Autofill helper for demo
+        window.autofill = function(email, password) {
+            emailInput.value = email;
+            passwordInput.value = password;
+            // Optional: Auto-submit
+            // form.dispatchEvent(new Event('submit'));
+        };
+
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            errorMessage.style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i data-lucide="loader-2" class="spin" style="animation: spin 1s linear infinite;"></i> Signing In...';
+            lucide.createIcons();
+
+            const formData = new URLSearchParams();
+            formData.append('email', emailInput.value);
+            formData.append('password', passwordInput.value);
+
+            try {
+                const response = await fetch('/shareplate/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData.toString()
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        window.location.href = 'dashboard.html';
+                    } else {
+                        throw new Error(data.message || 'Login failed');
+                    }
+                } else if (response.status === 401) {
+                    throw new Error('Invalid email or password');
+                } else {
+                    throw new Error('An error occurred during login. Please try again.');
+                }
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorMessage.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Sign In';
+            }
+        });
+
+        // Add basic spin animation for loading
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            .spin {
+                display: inline-block;
+                width: 16px; height: 16px;
+                vertical-align: middle;
+                margin-right: 8px;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

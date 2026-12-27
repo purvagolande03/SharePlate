@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account - SharePlate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        body {
+            background-color: var(--gray-50);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: var(--spacing-xl) var(--spacing-md);
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: var(--spacing-2xl);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .auth-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--emerald-600);
+            text-decoration: none;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .auth-header h1 {
+            font-size: 1.5rem;
+            color: var(--gray-900);
+        }
+
+        /* Role Tabs */
+        .role-tabs {
+            display: flex;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-xl);
+            background: var(--gray-100);
+            padding: 4px;
+            border-radius: var(--radius-md);
+        }
+
+        .role-tab {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+            color: var(--gray-600);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .role-tab:hover {
+            color: var(--gray-900);
+        }
+
+        .role-tab.active {
+            background: white;
+            color: var(--emerald-600);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .role-tab i {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Form Grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-md);
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group {
+            margin-bottom: var(--spacing-md);
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: var(--spacing-xs);
+            font-weight: 500;
+            color: var(--gray-700);
+            font-size: 0.9rem;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            transition: border-color 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--emerald-500);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Role specific sections */
+        .role-specific {
+            display: none;
+            padding: var(--spacing-md);
+            background: var(--gray-50);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .role-specific.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            margin-top: var(--spacing-sm);
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: var(--spacing-xl);
+            color: var(--gray-600);
+        }
+
+        .auth-footer a {
+            color: var(--emerald-600);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 12px;
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+            font-size: 0.9rem;
+            display: none;
+        }
+        
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <a href="index.html" class="auth-logo">
+                    <i data-lucide="leaf"></i>
+                    SharePlate
+                </a>
+                <h1>Create Account</h1>
+            </div>
+
+            <div id="errorMessage" class="error-message"></div>
+
+            <div class="role-tabs">
+                <button class="role-tab active" data-role="donor" type="button">
+                    <i data-lucide="store"></i> Donor
+                </button>
+                <button class="role-tab" data-role="ngo" type="button">
+                    <i data-lucide="building-2"></i> NGO
+                </button>
+                <button class="role-tab" data-role="volunteer" type="button">
+                    <i data-lucide="user"></i> Volunteer
+                </button>
+            </div>
+
+            <form id="registerForm">
+                <input type="hidden" id="role" name="role" value="donor">
+
+                <!-- Common Fields -->
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="fullName">Full Name</label>
+                        <input type="text" id="fullName" name="fullName" required placeholder="John Doe">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" name="email" required placeholder="name@example.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" name="phone" required placeholder="9876543210" pattern="[0-9]{10}">
+                    </div>
+                </div>
+
+                <!-- Role Specific Sections -->
+                
+                <!-- DONOR SPECIFIC -->
+                <div id="donorFields" class="role-specific active">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="orgNameDonor">Organization/Restaurant Name</label>
+                            <input type="text" id="orgNameDonor" name="orgName">
+                        </div>
+                        <div class="form-group">
+                            <label for="donorType">Type</label>
+                            <select id="donorType" name="donorType">
+                                <option value="Restaurant">Restaurant</option>
+                                <option value="Cafe">Cafe</option>
+                                <option value="Hotel">Hotel</option>
+                                <option value="Individual">Individual</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="cityDonor">City</label>
+                            <input type="text" id="cityDonor" name="city">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="addressDonor">Full Address</label>
+                            <input type="text" id="addressDonor" name="address">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NGO SPECIFIC -->
+                <div id="ngoFields" class="role-specific">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="orgNameNgo">NGO Name</label>
+                            <input type="text" id="orgNameNgo" name="orgName">
+                        </div>
+                        <div class="form-group">
+                            <label for="regNumber">Registration Number</label>
+                            <input type="text" id="regNumber" name="regNumber">
+                        </div>
+                        <div class="form-group">
+                            <label for="serviceAreaNgo">Service Area / City</label>
+                            <input type="text" id="serviceAreaNgo" name="serviceArea">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VOLUNTEER SPECIFIC -->
+                <div id="volunteerFields" class="role-specific">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="serviceAreaVol">Preferred Area / City</label>
+                            <input type="text" id="serviceAreaVol" name="serviceArea">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Common Passwords -->
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required placeholder="Min 6 characters">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input type="password" id="confirmPassword" required placeholder="Confirm password">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-submit" id="submitBtn">Create Account</button>
+            </form>
+
+            <div class="auth-footer">
+                Already have an account? <a href="login.html">Sign In</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Check URL for pre-selected role
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlRole = urlParams.get('role');
+        
+        const tabs = document.querySelectorAll('.role-tab');
+        const roleInput = document.getElementById('role');
+        const roleSections = {
+            'donor': document.getElementById('donorFields'),
+            'ngo': document.getElementById('ngoFields'),
+            'volunteer': document.getElementById('volunteerFields')
+        };
+
+        // Switch role logic
+        function setRole(role) {
+            // Update tabs
+            tabs.forEach(t => t.classList.remove('active'));
+            document.querySelector(`.role-tab[data-role="${role}"]`).classList.add('active');
+            
+            // Update input
+            roleInput.value = role;
+
+            // Update sections
+            Object.values(roleSections).forEach(section => section.classList.remove('active'));
+            roleSections[role].classList.add('active');
+            
+            // Toggle required attributes
+            resetRequiredFields();
+            if (role === 'donor') {
+                document.getElementById('orgNameDonor').required = true;
+                document.getElementById('addressDonor').required = true;
+                document.getElementById('cityDonor').required = true;
+            } else if (role === 'ngo') {
+                document.getElementById('orgNameNgo').required = true;
+                document.getElementById('regNumber').required = true;
+                document.getElementById('serviceAreaNgo').required = true;
+            } else if (role === 'volunteer') {
+                document.getElementById('serviceAreaVol').required = true;
+            }
+        }
+
+        function resetRequiredFields() {
+            const specifics = document.querySelectorAll('.role-specific input');
+            specifics.forEach(input => input.required = false);
+        }
+
+        // Initialize tabs
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                setRole(tab.dataset.role);
+            });
+        });
+
+        // Set initial role from URL if present
+        if (urlRole && roleSections[urlRole]) {
+            setRole(urlRole);
+        } else {
+            setRole('donor'); // Default
+        }
+
+        // Form Submission
+        const form = document.getElementById('registerForm');
+        const errorMessage = document.getElementById('errorMessage');
+        const submitBtn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMessage.style.display = 'none';
+            
+            // Validation
+            const pwd = document.getElementById('password').value;
+            const confirmPwd = document.getElementById('confirmPassword').value;
+
+            if (pwd.length < 6) {
+                showError("Password must be at least 6 characters.");
+                return;
+            }
+            if (pwd !== confirmPwd) {
+                showError("Passwords do not match.");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i data-lucide="loader-2" class="spin" style="animation: spin 1s linear infinite;"></i> Creating Account...';
+            lucide.createIcons();
+
+            // Prepare Data based on role
+            const formData = new URLSearchParams();
+            const role = roleInput.value;
+            
+            formData.append('role', role);
+            formData.append('fullName', document.getElementById('fullName').value);
+            formData.append('email', document.getElementById('email').value);
+            formData.append('phone', document.getElementById('phone').value);
+            formData.append('password', pwd);
+
+            if (role === 'donor') {
+                formData.append('organizationName', document.getElementById('orgNameDonor').value);
+                formData.append('address', document.getElementById('addressDonor').value);
+                // Also add city / type if backend needs it, or combine into address
+            } else if (role === 'ngo') {
+                formData.append('organizationName', document.getElementById('orgNameNgo').value);
+                formData.append('registrationNumber', document.getElementById('regNumber').value);
+                // service area
+            } else if (role === 'volunteer') {
+                // service area
+            }
+
+            try {
+                // Note: Make sure endpoint maps correctly to what your backend expects
+                const response = await fetch('/shareplate/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData.toString()
+                });
+
+                const data = await response.json();
+                
+                if (response.ok && data.status === 'success') {
+                    // Redirect to login or dashboard
+                    window.location.href = 'login.html?registered=true';
+                } else {
+                    throw new Error(data.message || 'Registration failed');
+                }
+            } catch (error) {
+                showError(error.message || "An error occurred. Please try again.");
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Account';
+            }
+        });
+
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorMessage.style.display = 'block';
+            window.scrollTo(0,0);
+        }
+
+        // Add spin animation
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            .spin {
+                display: inline-block;
+                width: 16px; height: 16px;
+                vertical-align: middle;
+                margin-right: 8px;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
